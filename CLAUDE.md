@@ -283,6 +283,89 @@ Enxerga Agenda, Calendário, Rodízio e Chamados. Em Chamados lê e escreve; em 
 ela cai como `false` por construção. **O RLS de `eventos` e `rodizios` continua aberto** (pendência
 da Fase 2): ali a restrição é só de interface, como para os demais perfis.
 
+## Aba Ajuda (2026-09-09) — base de conhecimento em PDF
+
+Tela de consulta **somente leitura**: lista os PDFs de passo a passo do NextFit, com busca e filtro
+por categoria, e abre o PDF numa aba nova por signed URL. **Todos os 4 perfis veem** — a entrada no
+`NAV_GRUPOS` não leva `perfis` (campo ausente = todos veem), porque o RLS entrega as mesmas linhas
+para todo mundo. Diferente de Treinos e Planejamento, aqui ninguém cai numa tela vazia por perfil.
+
+Banco e RLS foram criados e validados **antes** desta tela (Etapa 1, mesmo padrão do projeto para
+Treinos/Kanban/Chamados); o `index.html` só consome — não criou nem alterou policy, função, grant
+ou tabela.
+
+### Schema da `documentos`
+| coluna | tipo | obs |
+|---|---|---|
+| `id` | uuid | PK |
+| `titulo` | text | NOT NULL — é a **pergunta** que a pessoa faria, não o nome da tela do NextFit |
+| `descricao` | text | uma frase sobre o que o PDF resolve |
+| `categoria` | text | NOT NULL, CHECK em `matriculas`/`financeiro`/`treinos`/`relatorios`/`geral` |
+| `palavras_chave` | text | termos de busca separados por vírgula, **gravados com acento** |
+| `storage_path` | text | NOT NULL **UNIQUE** — caminho dentro do bucket `documentos`, sem barra inicial |
+| `ativo` | boolean | NOT NULL default true — tira do ar sem apagar a linha |
+| `criado_em` | timestamptz | NOT NULL default now() |
+| `atualizado_em` | timestamptz | nullable |
+
+### RLS — abordagem declarada (exigência da skill do projeto para toda tabela nova)
+RLS **habilitada**. Duas policies, ambas para `authenticated`:
+```sql
+create policy documentos_select on public.documentos
+  for select to authenticated using (ativo);
+
+create policy documentos_read on storage.objects
+  for select to authenticated using (bucket_id = 'documentos');
+```
+Grants: `authenticated` **só SELECT**; `anon` **nada**. **Não existe caminho de escrita pela API,
+nem para gestor** — é decisão, não pendência: quem cadastra é o Felipe, pelo painel do Supabase, com
+`service_role`/`postgres`. Consequência prática: a tela não encadeia `.select('id')` em lugar
+nenhum, porque não há nenhuma escrita a confirmar.
+
+**Precedente para tabela nova daqui pra frente:** o `authenticated` nasce com
+`TRUNCATE`/`REFERENCES`/`TRIGGER` por default do Supabase, e aqui foram revogados na criação —
+`TRUNCATE` **não passa por RLS**, mesmo risco latente já registrado no backlog para
+`montagem_treinos` e as 4 tabelas do Kanban. **Esta tabela nasceu limpa; repetir o revoke nas
+próximas.**
+
+**Diferença de diagnóstico:** aqui o bloqueio do `anon` dá **erro explícito `42501`**, não o
+silêncio de zero linhas de outras tabelas — porque é falta de **grant**, não de policy. É o
+comportamento mais fácil de investigar dos dois, e serve de contraste: a mesma falha ("não enxergo
+nada") tem sintomas diferentes dependendo de qual dos dois está faltando.
+
+Validado **por execução** em 2026-09-09 (`teste-rls-documentos.js`, rodado fora do repositório, com
+a anon key — nunca a service role): `anon` cru recebe `42501` na tabela e falha no Storage; pessoa
+autenticada lê as 4 linhas; a signed URL entrega o PDF (`HTTP 200`, `content-type:
+application/pdf`); `INSERT` logado como gestor é bloqueado (`42501`); linha com `ativo=false` some
+da listagem autenticada.
+
+### Acesso — mesmo desvio deliberado de Treinos/Planejamento/Chamados
+Usa `sbClient.from('documentos')` (autenticado), nunca `sbGet`/`sbPost`: os helpers mandam a anon
+key fixa, e esta tabela só concede grant ao role `authenticated`.
+
+### Três armadilhas registradas
+- **⚠️ O bucket usa a pasta `Nextfit`, com N maiúsculo**, e os arquivos também têm maiúsculas — o
+  Storage diferencia caixa. `storage_path` tem que ser **sempre copiado do banco, nunca digitado**:
+  um `nextfit/` minúsculo não acha o arquivo e não gera erro nenhum, só um PDF que não abre. Rodar
+  esta consulta a cada lote novo de cadastro:
+  ```sql
+  select d.titulo, d.storage_path
+    from public.documentos d
+    left join storage.objects o
+      on o.bucket_id = 'documentos' and o.name = d.storage_path
+   where o.id is null;
+  ```
+  Esperado: zero linhas.
+- **`normTexto()` é requisito, não polimento.** As `palavras_chave` foram cadastradas com acento
+  ("promoção", "desistência") e ninguém digita acento numa busca com pressa. Sem normalizar acento
+  e caixa dos dois lados antes de comparar, metade das buscas volta vazia e a pessoa conclui "não
+  tem nada aqui" — pior do que não ter base de conhecimento nenhuma. É a única função de
+  normalização do arquivo; não criar uma segunda.
+- **`abrirDocumento()` abre a aba ANTES do `await createSignedUrl`.** `window.open()` chamado
+  depois de uma promise é bloqueado como pop-up em Safari/iOS, porque o clique já "esfriou" quando a
+  promise resolve. Quem "simplificar" isso para `window.open(url)` depois do `createSignedUrl`
+  quebra a tela **só no celular, sem erro nenhum no console** — exatamente o tipo de armadilha que
+  esta seção existe para evitar.
+
 ## Aba Planejamento — Kanban (Fase 4, 2026-08-06)
 Quadros com listas coloridas e cartões. Gestor cria e move; professor e recepção só leem, e só
 enxergam os cartões liberados para eles. A aba aparece para **todos** os perfis.
@@ -667,6 +750,18 @@ refino completo.
   se uma nova chamada falhar depois.
 
 ## Pendências (backlog)
+- **⚠️ Aba Ajuda subiu sem teste em celular físico (09/09/2026).** Decisão do Felipe: validar em
+  produção pelo PC. **O teste de desktop não cobre o risco desta tela** — `window.open` é sempre
+  permitido no desktop, e o bloqueio de pop-up que o `abrirDocumento()` contorna só acontece em
+  mobile, com Safari/iOS sendo o mais restritivo. **O que falta:** abrir a aba Ajuda num celular
+  real (de preferência um iPhone) e clicar num documento. Se o PDF abrir, a ressalva fecha. Se abrir
+  uma aba em branco ou nada acontecer, o `abrirDocumento()` precisa ser revisto. Leva 30 segundos e
+  nunca foi feito.
+- **Estados vazios da Ajuda não exercitados (09/09/2026).** "Nenhum documento cadastrado ainda"
+  (tabela vazia) e "falha ao carregar" (erro de rede) foram implementados e revisados por código,
+  mas **nunca vistos renderizados** — testá-los exigiria esvaziar a tabela em produção ou simular
+  queda de rede. Baixa gravidade (são divs de texto na mesma estrutura das outras telas), registrado
+  para não constar como testado.
 - ~~Propagar o refino do vidro para as outras telas~~ — **feito em 2026-08-10.** As 7 telas e o
   drawer usam as três camadas, com os tokens no `:root`. Ver a seção "Refino da base de vidro".
 - **⚠️ Achado aberto do refino: nas COLUNAS do Kanban o reflexo superior-esquerdo fica invisível.** O

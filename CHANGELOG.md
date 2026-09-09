@@ -11,6 +11,28 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Adicionado
+- **Aba Ajuda — base de conhecimento em PDF (2026-09-09).** Tela de consulta **somente leitura**
+  dos PDFs de passo a passo do NextFit: busca por texto, filtro por categoria e abertura por signed
+  URL numa aba nova. Banco (tabela `documentos` + bucket `documentos` privado + RLS) foi criado e
+  **validado por script com a anon key** (`teste-rls-documentos.js`, fora do repositório) antes
+  desta tela existir — `anon` bloqueado com `42501`, autenticado lê tudo, signed URL funciona,
+  escrita pela API é impossível para qualquer perfil, e linha `ativo=false` some da listagem.
+  - **Visível para os 4 perfis**, sem filtro: o RLS entrega as mesmas linhas para todo mundo, ao
+    contrário de Treinos/Planejamento — ninguém cai numa tela vazia.
+  - **Sem upload, edição ou exclusão pela interface.** Decisão, não simplificação temporária: quem
+    cadastra documento é o Felipe, pelo painel do Supabase, com `service_role`/`postgres`.
+  - Bucket **privado**, acesso só por signed URL de 60s (gerada a cada clique, nunca cacheada).
+  - **Busca normaliza acento e caixa** (`normTexto()`) antes de comparar — as `palavras_chave` foram
+    cadastradas com acento, e sem normalizar metade das buscas voltaria vazia.
+  - **Três estados vazios distintos:** sem documento cadastrado, busca sem resultado, e falha ao
+    carregar — nunca colapsados num "nenhum documento", que faria falha de rede parecer perda de
+    dado (mesma disciplina do incidente de julho/2026).
+  - **`abrirDocumento()` abre a aba ANTES do `await createSignedUrl`**, para não ser bloqueado como
+    pop-up no Safari/iOS.
+  - Tabela nasceu com o `TRUNCATE` do `authenticated` **já revogado na criação** — precedente para
+    as próximas tabelas do projeto (`TRUNCATE` não passa por RLS).
+  - **Ressalva aberta:** subiu sem teste em celular físico (decisão do Felipe, validar em produção
+    pelo PC) — ver backlog no `CLAUDE.md`.
 - **Aba Chamados e perfil `administracao` (2026-08-10).** Fila **compartilhada** de pendências
   administrativas: gestor, recepção e administração abrem chamados, registram andamentos,
   resolvem e cancelam. Professor não vê a aba. Banco e RLS (`chamados`, `chamado_andamentos`)

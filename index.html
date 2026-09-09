@@ -818,6 +818,44 @@ body.drawer-open .app-content{overflow:hidden}
 #page-chamados .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
 @media(max-width:640px){#page-chamados{margin:-16px -14px;padding:18px 14px 32px}.and-form{flex-direction:column}.and-form .chamado-acao{width:100%}}
 
+/* AJUDA — liquid glass (mesma base de Treinos/Chamados; nenhum valor de vidro
+   novo). Tela SOMENTE LEITURA: sem upload, edição ou exclusão pela interface. O
+   badge de categoria usa a MESMA estrutura vidro-contornado neutra do
+   .chamado-badge.pz-neutro — nenhuma cor nova por categoria: são cinco valores
+   fixos do CHECK do banco, não uma paleta a distinguir visualmente. */
+.ajuda-grid{display:flex;flex-direction:column;gap:8px}
+.ajuda-card{border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden;cursor:pointer;transition:all 0.18s;animation:cardIn 0.32s ease both}
+.ajuda-body{flex:1;min-width:0}
+.ajuda-titulo{font-size:14px;font-weight:700;letter-spacing:-0.2px}
+.ajuda-desc{font-size:11.5px;margin-top:3px}
+.ajuda-badge{font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:0.4px;text-transform:uppercase;white-space:nowrap;margin-top:7px;display:inline-block}
+.ajuda-seta{font-size:18px;flex-shrink:0}
+#page-ajuda{margin:-22px -24px;padding:24px;min-height:calc(100vh - 56px);background:radial-gradient(420px 300px at 88% 0%,rgba(255,255,255,0.16),transparent 70%),radial-gradient(130% 100% at 18% 0%,#ffb066 0%,#ff7a1a 26%,#b8410a 52%,#2b1608 78%,#000 100%)}
+#page-ajuda .ajuda-kicker{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.75);margin-bottom:6px;text-shadow:0 1px 4px rgba(0,0,0,0.25)}
+#page-ajuda .sec-title{font-size:22px;font-weight:500;color:var(--white);text-shadow:0 1px 6px rgba(0,0,0,0.3)}
+/* vidro — fallback sem backdrop-filter: fundo semi-opaco escuro, legível sem blur */
+#page-ajuda .ajuda-card{background:var(--vidro-refl),rgba(43,22,8,0.62);border:1px solid rgba(255,255,255,0.4);box-shadow:var(--vidro-borda),var(--vidro-sombra)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  /* repete o var(--vidro-refl) junto da cor de base, senão o reflexo some calado */
+  #page-ajuda .ajuda-card{-webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);background:var(--vidro-refl),rgba(255,255,255,0.12)}
+}
+#page-ajuda .ajuda-titulo{color:var(--white)}
+#page-ajuda .ajuda-desc{color:rgba(255,255,255,0.7)}
+#page-ajuda .ajuda-badge{background:rgba(255,255,255,0.12);color:var(--white);border:1px solid rgba(255,255,255,0.4)}
+#page-ajuda .ajuda-seta{color:rgba(255,255,255,0.7)}
+#page-ajuda .ajuda-card:hover{border-color:rgba(255,255,255,0.65);transform:translateX(3px)}
+/* input SÓLIDO — onde se digita não leva vidro (mesma regra do Login/Config/Chamados) */
+#page-ajuda .finput{background:rgba(255,255,255,0.92);color:#2b1608;border-color:transparent}
+#page-ajuda .finput:focus{border-color:var(--white)}
+#page-ajuda .finput::placeholder{color:rgba(60,30,10,0.5)}
+#page-ajuda .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
+#page-ajuda .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
+#page-ajuda .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+#page-ajuda .empty{color:rgba(255,255,255,0.75)}
+#page-ajuda .loading-state{color:rgba(255,255,255,0.75)}
+#page-ajuda .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
+@media(max-width:640px){#page-ajuda{margin:-16px -14px;padding:18px 14px 32px}}
+
 /* LOGIN — liquid glass (somente tela de entrada; splash e app intactos) */
 #screen-login{background:radial-gradient(420px 300px at 88% 0%,rgba(255,255,255,0.16),transparent 70%),radial-gradient(130% 100% at 18% 0%,#ffb066 0%,#ff7a1a 26%,#b8410a 52%,#2b1608 78%,#000 100%)}
 #screen-login .login-company{color:rgba(255,255,255,0.8);text-shadow:0 1px 4px rgba(0,0,0,0.25)}
@@ -1196,6 +1234,18 @@ body.drawer-open .app-content{overflow:hidden}
           <div class="chip" onclick="filtrarChamados(true,this)">Incluir cancelados</div>
         </div>
         <div class="chamados-grid" id="chamados-container"></div>
+      </div>
+
+      <!-- AJUDA — base de conhecimento, SOMENTE LEITURA. Não existe upload, edição
+           nem exclusão pela tela: quem cadastra documento é o Felipe, pelo painel
+           do Supabase. -->
+      <div class="page" id="page-ajuda">
+        <div class="sec-head">
+          <div><div class="ajuda-kicker">Base de conhecimento</div><div class="sec-title">Ajuda</div></div>
+        </div>
+        <input class="finput" id="ajuda-busca" type="text" placeholder="Buscar por palavra-chave..." oninput="buscarAjuda(this.value)">
+        <div class="filter-chips" id="ajuda-chips"></div>
+        <div class="ajuda-grid" id="ajuda-container"></div>
       </div>
 
       <!-- CONFIG -->
@@ -1763,7 +1813,11 @@ const NAV_GRUPOS=[
     // montagem e enxerga os cartões marcados para ele. Não tirar 'professor' daqui.
     {pagina:'treinos',rotulo:'Treinos',icone:'🏋️',perfis:['gestor','recepcao','professor']},
     {pagina:'planejamento',rotulo:'Planejamento',icone:'🗂️',perfis:['gestor','recepcao','professor']},
-    {pagina:'chamados',rotulo:'Chamados',icone:'🛠️',perfis:['gestor','recepcao','administracao']}]},
+    {pagina:'chamados',rotulo:'Chamados',icone:'🛠️',perfis:['gestor','recepcao','administracao']},
+    // Sem `perfis`: os 4 perfis veem, `administracao` inclusive. Diferente de
+    // Treinos/Planejamento, aqui o RLS entrega as mesmas linhas para todo mundo —
+    // não há tela vazia a esconder.
+    {pagina:'ajuda',rotulo:'Ajuda',icone:'❓'}]},
   {titulo:'Gestão',itens:[
     {pagina:'relatorios',rotulo:'Relatórios',icone:'📊',perfis:['gestor']},
     {pagina:'config',rotulo:'Config.',icone:'⚙️',perfis:['gestor']}]},
@@ -2001,7 +2055,8 @@ function goPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.
   if(name==='treinos')loadTreinos();
   if(name==='relatorios')loadRelatorios();
   if(name==='planejamento')loadQuadros();
-  if(name==='chamados')loadChamados();}
+  if(name==='chamados')loadChamados();
+  if(name==='ajuda')loadAjuda();}
 function goPageDirect(name){goPage(name);}
 
 function showNotif(){
@@ -2784,6 +2839,104 @@ async function confirmarCancelarChamado(){
     console.error('Erro inesperado ao cancelar chamado:',err);
     mostrarMsg('cancelar-chamado-msg','Não foi possível conectar. Tente de novo.',false);
   }finally{btn.disabled=false;btn.textContent='Cancelar o chamado';}
+}
+
+// ---------- AJUDA (base de conhecimento) ----------
+// SOMENTE LEITURA: não existe upload, edição ou exclusão pela API — quem cadastra
+// documento é o Felipe, pelo painel do Supabase (a tabela só concede grant de
+// SELECT ao role `authenticated`; verificado por script — com a anon key dos
+// helpers a resposta é 42501 permission denied. Não usar sbGet/sbPost aqui.)
+const CAMPOS_DOC='id,titulo,descricao,categoria,palavras_chave,storage_path';
+const BUCKET_DOCS='documentos';
+// Rótulos de tela para os 5 valores aceitos pelo CHECK de documentos.categoria no
+// banco. Fonte única: mudou lá, muda aqui também.
+const CATEGORIAS_DOC={matriculas:'Matrículas',financeiro:'Financeiro',treinos:'Treinos',relatorios:'Relatórios',geral:'Geral'};
+
+let documentos=[],ajudaBusca='',ajudaCategoria='todas';
+
+// Normaliza acento e caixa dos dois lados antes de comparar. Requisito, não
+// refinamento: as palavras_chave foram cadastradas COM acento ("promoção",
+// "desistência"), e ninguém digita acento numa busca com pressa.
+function normTexto(s){return(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+
+async function loadAjuda(){
+  const c=document.getElementById('ajuda-container');
+  if(!sbClient){c.innerHTML='<div class="empty">O componente de login não carregou. Recarregue a página.</div>';return;}
+  c.innerHTML='<div class="loading-state"><div class="spinner"></div> Carregando...</div>';
+  const{data,error}=await sbClient.from('documentos').select(CAMPOS_DOC)
+    .order('categoria',{ascending:true}).order('titulo',{ascending:true});
+  if(error){
+    console.error('Erro ao carregar documentos:',error);
+    documentos=[];
+    c.innerHTML='<div class="empty">Não foi possível carregar os documentos. Tente recarregar a página.</div>';
+    showConnError();
+    return;
+  }
+  documentos=data||[];
+  renderAjudaChips();
+  renderAjuda();
+}
+
+function renderAjudaChips(){
+  const wrap=document.getElementById('ajuda-chips');
+  if(!wrap)return;
+  const cats=['todas',...Object.keys(CATEGORIAS_DOC)];
+  wrap.innerHTML=cats.map(c=>`<div class="chip${ajudaCategoria===c?' on':''}" onclick="filtrarAjudaCategoria('${c}',this)">${c==='todas'?'Todas':esc(CATEGORIAS_DOC[c])}</div>`).join('');
+}
+function filtrarAjudaCategoria(cat,el){
+  ajudaCategoria=cat;
+  document.querySelectorAll('#page-ajuda .filter-chips .chip').forEach(x=>x.classList.remove('on'));
+  if(el)el.classList.add('on');
+  renderAjuda();
+}
+function buscarAjuda(valor){ajudaBusca=valor;renderAjuda();}
+
+// Busca e categoria SE COMBINAM (categoria filtra, busca refina dentro dela). Tudo
+// em memória — dezenas de linhas num app interno não justificam ida nova ao banco.
+function renderAjuda(){
+  const c=document.getElementById('ajuda-container');
+  if(!documentos.length){c.innerHTML='<div class="empty">Nenhum documento cadastrado ainda.</div>';return;}
+  const termo=normTexto(ajudaBusca.trim());
+  const lista=documentos.filter(d=>{
+    if(ajudaCategoria!=='todas'&&d.categoria!==ajudaCategoria)return false;
+    if(!termo)return true;
+    const alvo=normTexto((d.titulo||'')+' '+(d.descricao||'')+' '+(d.palavras_chave||''));
+    return alvo.includes(termo);
+  });
+  if(!lista.length){c.innerHTML='<div class="empty">Nenhum documento encontrado para essa busca.</div>';return;}
+  c.innerHTML=lista.map((d,i)=>`<div class="ajuda-card" style="animation-delay:${Math.min(i,12)*35}ms" onclick="abrirDocumento('${esc(d.id)}')">
+    <div class="ajuda-body">
+      <div class="ajuda-titulo">${esc(d.titulo)||'Sem título'}</div>
+      ${d.descricao?`<div class="ajuda-desc">${esc(d.descricao)}</div>`:''}
+      <div class="ajuda-badge">${esc(CATEGORIAS_DOC[d.categoria]||d.categoria)}</div>
+    </div>
+    <div class="ajuda-seta">›</div>
+  </div>`).join('');
+}
+
+// A ARMADILHA DO CELULAR: window.open() DEPOIS de um await é bloqueado como
+// pop-up no Safari/iOS e boa parte dos navegadores mobile — o clique já "esfriou"
+// quando a promise resolve. Por isso a aba abre SÍNCRONA, dentro do handler do
+// clique, e só depois recebe o endereço. 60s de validade é para abrir, não para
+// guardar: gera-se uma URL nova a cada clique, nunca cacheada.
+async function abrirDocumento(id){
+  const doc=documentos.find(d=>d.id===id);if(!doc)return;
+  if(!sbClient){toast('❌ Componente de login não carregou. Recarregue a página.',4000);return;}
+  const w=window.open('','_blank');
+  try{
+    const{data,error}=await sbClient.storage.from(BUCKET_DOCS).createSignedUrl(doc.storage_path,60);
+    if(error||!data){
+      console.error('Erro ao gerar link do documento:',error);
+      if(w)w.close();
+      toast('❌ Não foi possível abrir este documento. Tente de novo.',4500);
+      return;
+    }
+    w.location.href=data.signedUrl;
+  }catch(err){
+    console.error('Erro inesperado ao abrir documento:',err);
+    if(w)w.close();
+    toast('❌ Não foi possível conectar. Verifique sua internet.',4500);
+  }
 }
 
 // RELATÓRIOS
