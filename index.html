@@ -2848,9 +2848,9 @@ async function confirmarCancelarChamado(){
 // helpers a resposta é 42501 permission denied. Não usar sbGet/sbPost aqui.)
 const CAMPOS_DOC='id,titulo,descricao,categoria,palavras_chave,storage_path';
 const BUCKET_DOCS='documentos';
-// Rótulos de tela para os 5 valores aceitos pelo CHECK de documentos.categoria no
+// Rótulos de tela para os 6 valores aceitos pelo CHECK de documentos.categoria no
 // banco. Fonte única: mudou lá, muda aqui também.
-const CATEGORIAS_DOC={matriculas:'Matrículas',financeiro:'Financeiro',treinos:'Treinos',relatorios:'Relatórios',geral:'Geral'};
+const CATEGORIAS_DOC={matriculas:'Matrículas',financeiro:'Financeiro',crm:'CRM',treinos:'Treinos',relatorios:'Relatórios',geral:'Geral'};
 
 let documentos=[],ajudaBusca='',ajudaCategoria='todas';
 

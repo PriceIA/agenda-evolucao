@@ -300,7 +300,7 @@ ou tabela.
 | `id` | uuid | PK |
 | `titulo` | text | NOT NULL — é a **pergunta** que a pessoa faria, não o nome da tela do NextFit |
 | `descricao` | text | uma frase sobre o que o PDF resolve |
-| `categoria` | text | NOT NULL, CHECK em `matriculas`/`financeiro`/`treinos`/`relatorios`/`geral` |
+| `categoria` | text | NOT NULL, CHECK em `matriculas`/`financeiro`/`crm`/`treinos`/`relatorios`/`geral` (`crm` acrescentada em 2026-09-09, segundo lote) |
 | `palavras_chave` | text | termos de busca separados por vírgula, **gravados com acento** |
 | `storage_path` | text | NOT NULL **UNIQUE** — caminho dentro do bucket `documentos`, sem barra inicial |
 | `ativo` | boolean | NOT NULL default true — tira do ar sem apagar a linha |
@@ -341,6 +341,20 @@ da listagem autenticada.
 ### Acesso — mesmo desvio deliberado de Treinos/Planejamento/Chamados
 Usa `sbClient.from('documentos')` (autenticado), nunca `sbGet`/`sbPost`: os helpers mandam a anon
 key fixa, e esta tabela só concede grant ao role `authenticated`.
+
+### ⚠️ Categoria nova exige os dois lados — não é opcional
+Mesmo par já registrado para `PERFIS_VALIDOS` na Fase 1: **o CHECK no banco E a entrada em
+`CATEGORIAS_DOC` no JS.** Sem o CHECK a linha nem grava; sem a constante a categoria existe e os
+documentos aparecem normalmente, mas **ninguém consegue filtrar por ela** — o `montarChipsAjuda()`
+monta as chips a partir de `Object.keys(CATEGORIAS_DOC)`, então categoria ausente ali não tem chip.
+O badge do card não quebra (o `renderAjuda()` usa `CATEGORIAS_DOC[d.categoria]||d.categoria`), só
+mostra o valor cru em minúsculo — esse fallback é o que separa "rótulo faltando" de "tela quebrada",
+não remover.
+
+A categoria **`crm`** foi criada em 2026-09-09, no segundo lote de PDFs: 7 dos 8 documentos novos
+eram de CRM (leads, funil, oportunidades, automações, atividades, dashboard, guia completo) e
+nenhuma das cinco categorias originais servia — `geral` seria balaio e `financeiro` está errado
+(CRM é comercial).
 
 ### Três armadilhas registradas
 - **⚠️ O bucket usa a pasta `Nextfit`, com N maiúsculo**, e os arquivos também têm maiúsculas — o

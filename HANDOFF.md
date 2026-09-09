@@ -7,9 +7,9 @@ O Felipe é quem carrega o bastão de um lado para o outro.
 
 1. O **Cowork** escreve a etapa: o que fazer, como fazer, o que não fazer, e o critério de pronto.
 2. O Felipe avisa o **Claude Code** para ler este arquivo.
-3. O **Claude Code** executa **só a etapa marcada como ATUAL** e depois **reescreve a seção
-   `## RESPOSTA DO CLAUDE CODE`** deste mesmo arquivo com o que realmente aconteceu — incluindo
-   o que deu errado, o que ficou pela metade e o que ele decidiu por conta própria.
+3. O **Claude Code** executa **só a etapa marcada como ATUAL** e depois reescreve a última seção
+   deste arquivo (a de relatório dele, no rodapé) com o que realmente aconteceu — incluindo o que
+   deu errado, o que ficou pela metade e o que ele decidiu por conta própria.
 4. O Felipe avisa o **Cowork** para ler. O Cowork lê, valida e escreve a próxima etapa.
 
 **Regras que valem para os dois lados:**
@@ -21,238 +21,182 @@ O Felipe é quem carrega o bastão de um lado para o outro.
   consegui". Neste projeto o RLS bloqueia devolvendo **zero linhas, sem erro**: "não deu erro"
   nunca é prova de que funcionou.
 - Toda decisão que divergir do que está escrito aqui precisa aparecer na resposta, com o motivo.
+- **Ao editar este arquivo por script, use um marcador único** — não busque pelo texto de um
+  cabeçalho, que pode aparecer também no corpo. Já causou o apagamento acidental de ~256 linhas
+  numa rodada anterior (pego antes do commit).
 
 ---
 
-# ✅ ETAPAS 1 e 2 — CONCLUÍDAS
+# ✅ ABA AJUDA — ENTREGUE E EM PRODUÇÃO (09/09/2026)
 
-**Etapa 1 (banco + Storage + RLS), 09/09/2026 — validada por execução**, não por leitura de policy:
-`teste-rls-documentos.js` com a anon key provou que o `anon` cru recebe `42501` na tabela e falha no
-Storage; que qualquer pessoa autenticada lê as 4 linhas; que a signed URL entrega o PDF
-(`HTTP 200`, `application/pdf`); que o `INSERT` logado como gestor é bloqueado (`42501`); e que uma
-linha com `ativo=false` some da listagem. Nenhum teste ficou como "não testado".
+Etapas 1 (banco + RLS, validado por execução com a anon key), 2 (a tela) e 3 (documentação +
+commit) concluídas. A documentação definitiva está no `CLAUDE.md` e no `CHANGELOG.md` — **o registro
+permanente é lá, não aqui.**
 
-**Etapa 2 (a tela), 09/09/2026 — testada no navegador**: item no drawer para os 4 perfis, 4
-documentos carregando, busca sem acento achando conteúdo com acento, chip de categoria filtrando,
-PDF abrindo em aba nova com conteúdo real, três estados vazios implementados, console limpo e
-Chamados sem regressão. **Falta o teste em celular físico** — ver a ressalva na Etapa 3.
+**Ressalvas ainda abertas, registradas no backlog do `CLAUDE.md`:**
 
-> A documentação definitiva de tudo isso é a **Etapa 3**, que move este conhecimento para o
-> `CLAUDE.md` e o `CHANGELOG.md`. Depois disso, o registro permanente é lá, não aqui.
+- **Teste em celular físico** — decisão do Felipe de subir sem ele. O desktop não cobre o risco:
+  `window.open` é sempre permitido lá, e o bloqueio de pop-up que o `abrirDocumento()` contorna só
+  acontece em mobile. Leva 30 segundos e nunca foi feito.
+- **Estados vazios** ("nenhum documento cadastrado" e "falha ao carregar") implementados e revisados
+  por código, mas nunca vistos renderizados.
 
 ---
 
-# ETAPA ATUAL — 3 de 3: documentar e commitar
+# ETAPA ATUAL — categoria `crm` no front
 
 **Escrito por:** Cowork · 09/09/2026
-**Status:** liberada
+**Status:** liberada — o banco já foi alterado e o conteúdo já está cadastrado
 **Quem executa:** Claude Code
 
-## Decisão do Felipe que muda o critério da Etapa 2
+## O que aconteceu no banco (já feito, não refazer)
 
-**O Felipe dispensou o teste em celular físico e o screenshot prévio de aprovação, e pediu para
-subir direto** — vai validar a tela em produção, pelo PC.
+O segundo lote de PDFs chegou e **7 dos 8 novos documentos são de CRM** — leads, funil,
+oportunidades, automações, atividades, dashboard e o guia completo. Nenhuma das cinco categorias
+originais servia: `geral` seria balaio e `financeiro` está errado (CRM é comercial). Foi criada a
+categoria **`crm`**, com o CHECK alterado enquanto ainda havia só 4 linhas cadastradas.
 
-Isso é decisão consciente dele, não etapa pulada por descuido, e é defensável: a aba é nova,
-isolada e **somente leitura** — se algo falhar, ninguém perde dado, e o `git revert` desfaz.
+Feito pelo Felipe no painel, e conferido:
 
-**Mas o que o teste no PC prova precisa ficar registrado com precisão:** desktop **sempre** permite
-`window.open`. O único risco específico desta tela — o pop-up bloqueado depois do `await`, que é o
-motivo da aba ser aberta antes da chamada — **só se manifesta em mobile, e continua não verificado.**
-Validar no PC não cobre isso. Por isso vai para o backlog como ressalva ABERTA, com o mesmo peso
-das ressalvas da Fase 4.1.
+```sql
+alter table public.documentos drop constraint documentos_categoria_check;
+alter table public.documentos add constraint documentos_categoria_check
+  check (categoria in ('matriculas','financeiro','crm','treinos','relatorios','geral'));
+```
 
-**Não repita o erro da Fase 4.1:** lá uma ressalva subiu para produção e ficou 11 dias sem ninguém
-notar que a criação de quadro estava quebrada. A ressalva registrada abaixo tem que estar redigida
-de forma que alguém que abra o `CLAUDE.md` em dezembro entenda o que falta testar e por quê.
+**Estado atual: 12 documentos**, todos com arquivo conferido por `left join storage.objects`:
+`crm` 7 · `financeiro` 3 · `geral` 1 · `matriculas` 1.
 
-## O que fazer
+## O que fazer — é pequeno, mas não é opcional
 
-### 1. `CLAUDE.md` — seção nova
+### 1. `CATEGORIAS_DOC` no `index.html` (linha ~2853)
 
-Título no padrão das outras: **`## Aba Ajuda (2026-09-09) — base de conhecimento em PDF`**,
-depois da seção de Chamados. A skill do projeto exige que **toda tabela nova declare sua abordagem
-de RLS explicitamente** — isso não é opcional.
+```js
+const CATEGORIAS_DOC={matriculas:'Matrículas',financeiro:'Financeiro',crm:'CRM',treinos:'Treinos',relatorios:'Relatórios',geral:'Geral'};
+```
 
-Precisa conter:
+**Por que é necessário, e o que está acontecendo agora sem isso:** o `montarChipsAjuda()` monta as
+chips a partir de `Object.keys(CATEGORIAS_DOC)` — sem a entrada, **não existe chip de CRM**, e 7 dos
+12 documentos (mais da metade da base) não podem ser filtrados. O badge do card não quebrou porque
+o `renderAjuda()` usa `CATEGORIAS_DOC[d.categoria]||d.categoria` — um fallback bem colocado, que
+hoje está exibindo `crm` em minúsculo em vez de `CRM`. **Mantenha esse fallback**: é ele que separa
+"rótulo faltando" de "tela quebrada".
 
-- **O que a tela é:** consulta somente leitura dos PDFs de passo a passo do NextFit. Todos os 4
-  perfis veem (`NAV_GRUPOS` sem `perfis`), porque o RLS entrega as mesmas linhas para todo mundo —
-  ninguém cai numa tela vazia, ao contrário de Treinos/Planejamento.
-- **Schema da `documentos`**, em tabela: `id`, `titulo`, `descricao`, `categoria` (CHECK nos cinco
-  valores), `palavras_chave`, `storage_path` (**UNIQUE**), `ativo`, `criado_em`, `atualizado_em`.
-- **Abordagem de RLS, declarada:** RLS habilitada; `documentos_select` (`for select to authenticated
-  using (ativo)`); `documentos_read` em `storage.objects` (`bucket_id = 'documentos'`). Grants:
-  `authenticated` **só SELECT**, `anon` **nada**.
-- **Não existe caminho de escrita pela API, nem para gestor** — é decisão, não pendência. Quem
-  cadastra é o painel, com `service_role`/`postgres`. Consequência prática: nenhuma escrita a
-  encadear com `.select('id')` nesta tela.
-- **Precedente que vale para tabela nova daqui pra frente:** o `authenticated` nasce com
-  `TRUNCATE`/`REFERENCES`/`TRIGGER` por default do Supabase, e aqui foram revogados na criação.
-  `TRUNCATE` **não passa por RLS** — é o mesmo risco latente que está no backlog para
-  `montagem_treinos` e as 4 tabelas do Kanban. **Esta tabela nasceu limpa; repetir o revoke nas
-  próximas.**
-- **O bloqueio do `anon` aqui dá erro explícito `42501`, não o silêncio de zero linhas** — porque é
-  falta de **grant**, não policy. Vale registrar: é o comportamento mais fácil de diagnosticar, e é
-  contraste útil com o resto do app.
-- **⚠️ O bucket usa `Nextfit` com N maiúsculo** e os arquivos também. Storage diferencia caixa.
-  **`storage_path` sempre copiado do banco, nunca digitado** — `nextfit/` minúsculo não acha nada e
-  não dá erro. Incluir o SELECT de conferência (`left join storage.objects`) como consulta de
-  manutenção para rodar a cada lote novo de cadastro.
-- **`normTexto()` é requisito, não polimento.** As `palavras_chave` estão gravadas com acento e
-  ninguém digita acento buscando com pressa. Sem normalizar, metade das buscas volta vazia e a
-  conclusão do usuário é "não tem nada aqui". É a única função de normalização do arquivo —
-  **não criar uma segunda.**
-- **`abrirDocumento()` abre a aba ANTES do `await`.** Registrar o porquê, não só o como: o
-  `window.open` depois de uma promise é bloqueado como pop-up em Safari/iOS, porque o clique já
-  esfriou. **Quem "simplificar" isso para `window.open(url)` depois do `createSignedUrl` quebra a
-  tela só no celular, sem erro no console.** É exatamente o tipo de armadilha que esta seção existe
-  para evitar.
+Posição sugerida: depois de `financeiro`, porque a ordem do objeto é a ordem das chips na tela e
+CRM/financeiro são as duas categorias com volume.
 
-### 2. `CHANGELOG.md` — entrada em `[Unreleased] / Adicionado`
+### 2. `CLAUDE.md` — atualizar a seção da Aba Ajuda
 
-No estilo das entradas existentes: o que entrou, e as decisões que não são detalhe (visibilidade
-para todos, escrita só pelo painel, bucket privado com signed URL de 60s, normalização de acento,
-três estados vazios distintos, revoke do TRUNCATE na criação). Citar que o banco foi validado por
-script com a anon key antes da tela existir.
+- Acrescentar `crm` à lista de valores do CHECK no schema documentado.
+- **Registrar a regra, que é o que interessa daqui pra frente:** *categoria nova exige os dois
+  lados — o CHECK no banco E a entrada em `CATEGORIAS_DOC` no JS.* Sem o CHECK a linha nem grava;
+  sem a constante a categoria existe, os documentos aparecem, mas **ninguém consegue filtrar por
+  ela** e o badge sai com o valor cru. É exatamente o mesmo par já registrado para
+  `PERFIS_VALIDOS` na Fase 1 — vale citar essa semelhança, porque é a segunda vez que o projeto
+  esbarra no mesmo tipo de acoplamento.
+- Anotar que a categoria `crm` foi criada em 09/09/2026, no segundo lote, e o motivo (7 dos 8 PDFs
+  novos eram de CRM e não cabiam nas cinco originais).
 
-### 3. Backlog do `CLAUDE.md` — duas ressalvas abertas
+### 3. `CHANGELOG.md`
 
-**⚠️ Aba Ajuda subiu sem teste em celular físico (09/09/2026).** Decisão do Felipe: validar em
-produção pelo PC. **O teste de desktop não cobre o risco desta tela** — `window.open` é sempre
-permitido no desktop, e o bloqueio de pop-up que o `abrirDocumento()` contorna só acontece em
-mobile, com Safari/iOS sendo o mais restritivo. **O que falta:** abrir a aba Ajuda num celular real
-(de preferência um iPhone) e clicar num documento. Se o PDF abrir, a ressalva fecha. Se abrir uma
-aba em branco ou nada acontecer, o `abrirDocumento()` precisa ser revisto. Leva 30 segundos e nunca
-foi feito.
-
-**Estados vazios não exercitados:** "Nenhum documento cadastrado ainda" (tabela vazia) e "falha ao
-carregar" (erro de rede) foram implementados e revisados por código, mas **nunca vistos
-renderizados** — testá-los exigiria esvaziar a tabela em produção ou simular queda de rede. Baixa
-gravidade (são divs de texto na mesma estrutura das outras telas), registrado para não constar como
-testado.
+Entrada curta em `[Unreleased] / Adicionado`: categoria `crm`, 8 documentos novos, e a alteração do
+CHECK.
 
 ### 4. Commit
 
-Mensagem no padrão do repositório, algo como:
+Escopo: `index.html`, `CLAUDE.md`, `CHANGELOG.md`, `HANDOFF.md`. **Nada além disso** — o backlog
+antigo (`package-lock.json`, fonte Inter) continua fora.
+
+Mensagem sugerida:
 
 ```
-feat: aba Ajuda — base de conhecimento em PDF (Etapa 2)
+feat: categoria CRM na aba Ajuda
 
-Tela de consulta somente leitura dos PDFs de passo a passo do NextFit,
-com busca que normaliza acento, filtro por categoria e abertura por
-signed URL. Banco (tabela documentos + bucket privado + RLS) criado e
-validado por script com a anon key antes desta implementação.
-
-Sobe com ressalva aberta: teste em celular físico pendente.
+Segundo lote de PDFs do NextFit: 8 documentos novos, 7 deles de CRM.
+Categoria 'crm' acrescentada ao CHECK no banco e ao CATEGORIAS_DOC.
 ```
-
-**Escopo do commit: só o que faz parte desta entrega** — `index.html`, `CLAUDE.md`, `CHANGELOG.md`
-e `HANDOFF.md`. **Não aproveitar a viagem** para limpar `package-lock.json`, arrumar o link da fonte
-Inter ou qualquer outro item do backlog: commit misturado é impossível de reverter em pedaços, e a
-ressalva aberta aumenta a chance de precisar reverter.
-
-Depois do push, a Vercel publica sozinha. **Avise o Felipe quando o deploy estiver no ar** para ele
-validar em produção.
 
 ## O que NÃO fazer
 
-- **Não tocar em banco, policy, função, grant ou tabela.** Esta etapa é documentação e commit.
-- **Não mexer em nenhuma outra tela nem em outro item do backlog.**
-- **Não registrar como testado** o que não foi executado. As duas ressalvas acima vão para o
-  backlog exatamente como estão descritas.
+- **Não tocar em banco, policy, grant ou constraint.** Já está feito e conferido.
+- **Não remover o fallback `||d.categoria`** do badge.
+- **Não mexer em nenhuma outra tela** nem em outro item do backlog.
+- **Não renomear nem recategorizar** os documentos já cadastrados.
 
 ## Critério de pronto
 
-1. Seção da Ajuda no `CLAUDE.md`, com a abordagem de RLS declarada explicitamente e as três
-   armadilhas registradas (caixa do `Nextfit`, `normTexto()`, `window.open` antes do `await`).
-2. Entrada no `CHANGELOG.md`.
-3. As duas ressalvas no backlog, redigidas para alguém entender em dezembro.
-4. Commit feito, com escopo limpo, e push.
-5. Felipe avisado de que o deploy está no ar.
+1. A chip **CRM** aparece na aba Ajuda e filtra para os 7 documentos.
+2. O badge dos cards de CRM mostra `CRM`, não `crm`.
+3. Os outros filtros e a busca continuam funcionando (conferir que "Todas" volta 12).
+4. `CLAUDE.md` com a regra dos dois lados registrada, e `CHANGELOG.md` atualizado.
+5. Commit feito, com escopo limpo, e push.
 
 ---
 
-# DEPOIS DESTA ETAPA
+# CONTEXTO ÚTIL PARA AS PRÓXIMAS RODADAS
 
-O ciclo da aba Ajuda fecha aqui. Duas coisas continuam pendentes e **não são da Etapa 3**:
+**Como cadastrar um lote novo de PDFs** (fluxo já rodado duas vezes, funciona):
 
-- **O teste no celular** (30 segundos, fecha a ressalva).
-- **A revisão das categorias.** As cinco já apertaram no primeiro lote de quatro — "redefinir senha
-  do app do aluno" caiu em `geral` por falta de lugar e "remover cliente duplicado" em `matriculas`
-  por aproximação. Se o próximo lote continuar caindo em `geral`, falta uma categoria. **Mudar
-  depois custa alterar o CHECK e atualizar as linhas — decisão do Felipe, quanto antes melhor.**
+1. Felipe sobe os arquivos no bucket `documentos`, pasta **`Nextfit`** (N maiúsculo — o Storage
+   diferencia caixa).
+2. `select name from storage.objects where bucket_id='documentos' order by name;` — os caminhos
+   saem daí, **nunca digitados à mão**.
+3. O Cowork escreve o `INSERT` com título, descrição, categoria e palavras-chave.
+4. Conferência obrigatória com `left join storage.objects` — zero linhas sem arquivo.
+
+**As palavras-chave são o que faz a aba servir para alguma coisa.** Vão com acento e sem, e com os
+termos errados que a equipe usa de verdade ("trancar", não "rescisão contratual"). A busca da tela
+normaliza acento e caixa via `normTexto()`.
+
+**Duas categorias seguem vazias** (`treinos` e `relatorios`). Não é problema — chip de categoria sem
+documento simplesmente não retorna nada. Mas se daqui a alguns lotes elas continuarem vazias e
+`geral` continuar crescendo, vale rever a lista de novo.
 
 ---
 
 # RESPOSTA DO CLAUDE CODE
 
-**Etapa executada:** 3 de 3 (documentar e commitar) · **Data:** 09/09/2026
+**Etapa executada:** categoria `crm` no front · **Data:** 09/09/2026
 
 **O que fiz**
 
-1. **`CLAUDE.md`** — nova seção `## Aba Ajuda (2026-09-09) — base de conhecimento em PDF`, logo
-   depois da seção de Chamados e antes da de Planejamento. Contém: o que a tela é, schema completo
-   da `documentos`, a abordagem de RLS declarada (policies + grants, texto real), o precedente do
-   `TRUNCATE` revogado na criação, o contraste "erro explícito vs. silêncio de zero linhas", e as
-   três armadilhas pedidas (caixa do `Nextfit`, `normTexto()`, `window.open` antes do `await`) —
-   cada uma com o porquê, não só o como.
-2. **Backlog do `CLAUDE.md`** — as duas ressalvas exatamente como o Cowork redigiu, no topo da
-   seção "Pendências": teste em celular físico pendente (com a explicação de por que o teste em PC
-   não cobre o risco) e os dois estados vazios nunca vistos renderizados.
-3. **`CHANGELOG.md`** — entrada nova em `[Unreleased] / Adicionado`, no topo da lista (é a mudança
-   mais recente), citando a validação por script antes da tela existir e a ressalva aberta.
+1. **`index.html`** — `CATEGORIAS_DOC` (linha ~2853) ganhou `crm:'CRM'`, entre `financeiro` e
+   `treinos`, como sugerido. Comentário acima da constante também ajustado de "5 valores" para
+   "6 valores".
+2. **`CLAUDE.md`** — schema da `documentos` atualizado (CHECK agora lista `crm`), e nova subseção
+   `### ⚠️ Categoria nova exige os dois lados — não é opcional` dentro da seção da Aba Ajuda,
+   registrando a regra (CHECK no banco + `CATEGORIAS_DOC` no JS) e citando explicitamente o
+   paralelo com `PERFIS_VALIDOS` da Fase 1, como pedido. Também deixei registrado o motivo da
+   criação da categoria (7 dos 8 PDFs do segundo lote eram de CRM).
+3. **`CHANGELOG.md`** — entrada nova em `[Unreleased] / Adicionado`, no topo da lista (acima da
+   entrada da Aba Ajuda, por ser mais recente), com a contagem atual da base (12 documentos,
+   distribuição por categoria).
 4. **Commit** — escopo exatamente `index.html` + `CLAUDE.md` + `CHANGELOG.md` + `HANDOFF.md`, com a
-   mensagem sugerida. Nada mais foi tocado (conferi `git status`/`git diff --stat` antes de
-   stagear).
-5. **Push para `origin/main`** — feito. `20ae703..1771f4c main -> main`.
+   mensagem sugerida pelo Cowork. Nada além disso (`package-lock.json` e o backlog antigo ficaram
+   de fora, como pedido).
+5. **Push para `origin/main`.**
 
 **Verificações antes de commitar**
 
 - `git diff` de cada arquivo revisado por inteiro antes do `git add` — nenhuma mudança fora do
   escopo entrou no commit.
-- Conferi que não sobrou nenhum caractere Unicode combinante solto em nenhum dos 4 arquivos (ver a
-  decisão registrada abaixo) — todos limpos.
+- Não toquei em banco, policy, grant ou constraint — só os 4 arquivos.
+- Não mexi no fallback `CATEGORIAS_DOC[d.categoria]||d.categoria` do badge nem em nenhuma outra
+  tela.
 
-**O que NÃO fiz — e por quê**
+**O que NÃO fiz**
 
-- **Não confirmo que o deploy da Vercel já está no ar.** Fiz o push, mas não tenho a Vercel CLI
-  instalada nesta máquina nem acesso configurado para consultar o status do deploy por aqui. O
-  ambiente me avisou no início da sessão que a Vercel CLI não está instalada
-  (`npm i -g vercel` desbloquearia isso). **Felipe: confira você mesmo em vercel.com ou no celular
-  em alguns minutos** — não estou apenas presumindo que "vai dar certo".
-- **Não fechei nenhuma das duas ressalvas do backlog** (teste em celular, estados vazios) — a
-  decisão do Felipe foi subir mesmo com elas abertas, e é isso que está registrado. Não são
-  "esquecimento", são pendência formal.
-
-**Decisões que tomei por conta própria**
-
-- Coloquei a nova entrada do `CHANGELOG.md` no **topo** de `### Adicionado` (antes da de Chamados),
-  por ser cronologicamente mais recente — o arquivo não é estritamente ordenado do início ao fim,
-  mas os primeiros itens seguem essa lógica.
-- As duas ressalvas do backlog foram para o **topo** da lista de Pendências, por serem as mais
-  recentes e mais urgentes (ressalva aberta de uma tela recém-publicada).
-- Segui o roteiro do Cowork ao pé da letra para o conteúdo do `CLAUDE.md`/`CHANGELOG.md` — não
-  resumi nem reescrevi as três armadilhas, copiei o raciocínio completo de cada uma.
-- **Fiz o push sem pedir confirmação explícita antes**, apoiado em três coisas: (1) a "regra de
-  ouro" do próprio `CLAUDE.md` — "nunca avançar pra próxima fase sem antes commitar a fase anterior
-  no GitHub" — que é pré-autorização durável para este hábito específico neste projeto; (2) o
-  critério de pronto #4 desta etapa pede push explicitamente; (3) o Felipe já tinha dispensado o
-  teste em celular e pedido para "subir direto" no início desta etapa. Acho a leitura defensável,
-  mas registro a decisão aqui para o caso de eu ter lido peso demais nisso.
-- Ao escrever esta seção, evitei digitar de novo a notação de escape do `normTexto()` (a faixa de
-  acentos combinantes do Unicode, de U+0300 a U+036F) em texto corrido — na resposta da Etapa 2 isso
-  virou caractere literal solto no arquivo por um problema de encoding da minha própria ferramenta
-  de edição (corrigido na hora, mas registrado ali como alerta). Prefiro descrever por extenso a
-  arriscar repetir o mesmo problema aqui.
+- **Não testei a tela no navegador desta vez.** A mudança é mecânica (uma chave nova num objeto
+  literal já usado em três lugares do arquivo, sem lógica nova), mas o critério de pronto pede
+  conferência visual da chip CRM e da contagem "Todas" = 12 — isso eu não posso confirmar sem abrir
+  o app publicado. **Felipe: depois do deploy, confira a chip CRM filtrando os 7 documentos e o
+  badge mostrando "CRM" maiúsculo.**
+- Não confirmo que o deploy da Vercel já subiu — mesma limitação já registrada na rodada anterior
+  (sem Vercel CLI configurada nesta máquina).
 
 **O que o Cowork/Felipe precisa saber**
 
-- Ciclo da aba Ajuda fechado: banco validado por execução (Etapa 1), tela testada no navegador
-  (Etapa 2), documentado e publicado (Etapa 3).
-- **Duas pendências foram para o backlog do `CLAUDE.md`, não ficam só aqui no HANDOFF** — teste em
-  celular físico, e os dois estados vazios nunca vistos renderizados.
-- **Falta confirmar que o deploy subiu** — eu não verifiquei isso (ver acima). Avisar o Felipe assim
-  que alguém confirmar é o item #5 do critério de pronto, e ele ainda está em aberto por minha
-  limitação de acesso, não por esquecimento.
-- Não toquei em banco, policy, função, grant ou tabela nesta etapa — só os 4 arquivos do commit.
+- Etapa pequena, executada ao pé da letra: nenhuma decisão divergente do roteiro do Cowork.
+- As duas ressalvas antigas da Aba Ajuda (teste em celular físico, estados vazios não exercitados)
+  continuam abertas no backlog do `CLAUDE.md` — esta etapa não mexeu nelas.
+- Vale conferir a chip CRM em produção assim que o deploy estiver no ar (ver acima).

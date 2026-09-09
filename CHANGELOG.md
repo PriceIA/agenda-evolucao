@@ -11,6 +11,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Adicionado
+- **Categoria `crm` na aba Ajuda (2026-09-09).** Segundo lote de PDFs do NextFit: 8 documentos
+  novos, 7 deles de CRM (leads, funil, oportunidades, automações, atividades, dashboard, guia
+  completo) — nenhuma das cinco categorias originais servia. CHECK de `documentos.categoria`
+  alterado no banco para aceitar `crm`, e `CATEGORIAS_DOC` atualizado no `index.html`. Base atual:
+  12 documentos (`crm` 7 · `financeiro` 3 · `geral` 1 · `matriculas` 1), todos conferidos contra o
+  Storage.
 - **Aba Ajuda — base de conhecimento em PDF (2026-09-09).** Tela de consulta **somente leitura**
   dos PDFs de passo a passo do NextFit: busca por texto, filtro por categoria e abertura por signed
   URL numa aba nova. Banco (tabela `documentos` + bucket `documentos` privado + RLS) foi criado e
