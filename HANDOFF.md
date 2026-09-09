@@ -187,87 +187,72 @@ O ciclo da aba Ajuda fecha aqui. Duas coisas continuam pendentes e **não são d
 
 # RESPOSTA DO CLAUDE CODE
 
-**Etapa executada:** 2 de 3 (a tela Ajuda) · **Data:** 09/09/2026
+**Etapa executada:** 3 de 3 (documentar e commitar) · **Data:** 09/09/2026
 
 **O que fiz**
 
-Segui a skill `.claude/skills/agenda-evolucao/SKILL.md` e li o `index.html` inteiro (4231 linhas)
-antes de tocar nele. Implementei tudo dentro do escopo pedido, copiando o padrão de `#page-chamados`:
+1. **`CLAUDE.md`** — nova seção `## Aba Ajuda (2026-09-09) — base de conhecimento em PDF`, logo
+   depois da seção de Chamados e antes da de Planejamento. Contém: o que a tela é, schema completo
+   da `documentos`, a abordagem de RLS declarada (policies + grants, texto real), o precedente do
+   `TRUNCATE` revogado na criação, o contraste "erro explícito vs. silêncio de zero linhas", e as
+   três armadilhas pedidas (caixa do `Nextfit`, `normTexto()`, `window.open` antes do `await`) —
+   cada uma com o porquê, não só o como.
+2. **Backlog do `CLAUDE.md`** — as duas ressalvas exatamente como o Cowork redigiu, no topo da
+   seção "Pendências": teste em celular físico pendente (com a explicação de por que o teste em PC
+   não cobre o risco) e os dois estados vazios nunca vistos renderizados.
+3. **`CHANGELOG.md`** — entrada nova em `[Unreleased] / Adicionado`, no topo da lista (é a mudança
+   mais recente), citando a validação por script antes da tela existir e a ressalva aberta.
+4. **Commit** — escopo exatamente `index.html` + `CLAUDE.md` + `CHANGELOG.md` + `HANDOFF.md`, com a
+   mensagem sugerida. Nada mais foi tocado (conferi `git status`/`git diff --stat` antes de
+   stagear).
+5. **Push para `origin/main`** — feito. `20ae703..1771f4c main -> main`.
 
-- `NAV_GRUPOS`: entrada `{pagina:'ajuda',rotulo:'Ajuda',icone:'❓'}` no grupo Operação, **sem**
-  `perfis` (os 4 perfis veem).
-- `goPage()`: `if(name==='ajuda')loadAjuda();`.
-- HTML: `#page-ajuda` entre `#page-chamados` e `#page-config`, com busca (`.finput` sólido),
-  `.filter-chips` (`#ajuda-chips`, montado por JS) e `#ajuda-container`.
-- CSS: bloco `AJUDA` novo, depois do bloco de Chamados — mesmo gradiente, mesmo vidro
-  (`var(--vidro-refl)`/`var(--vidro-borda)`/`var(--vidro-sombra)`), badge de categoria no mesmo
-  estilo vidro-contornado neutro do `.chamado-badge.pz-neutro` (nenhuma cor nova). Nenhum token
-  inventado — reusei os que já existiam.
-- JS: `CATEGORIAS_DOC`, `CAMPOS_DOC`, `BUCKET_DOCS`, `documentos[]`, `normTexto()` (normaliza
-  acento/caixa via `\u0300-\u036f`), `loadAjuda()` (`sbClient.from('documentos')`, autenticado,
-  nunca `sbGet`), `renderAjuda()` (busca + categoria combinadas, em memória), três estados vazios
-  (sem cadastro / sem resultado da busca / falha de carga com `showConnError()`), e
-  `abrirDocumento()` com o `window.open('','_blank')` **antes** do `await createSignedUrl`, para não
-  ser bloqueado como pop-up no mobile.
+**Verificações antes de commitar**
 
-**Testado no navegador (Chrome via claude-in-chrome), não só lido**
+- `git diff` de cada arquivo revisado por inteiro antes do `git add` — nenhuma mudança fora do
+  escopo entrou no commit.
+- Conferi que não sobrou nenhum caractere Unicode combinante solto em nenhum dos 4 arquivos (ver a
+  decisão registrada abaixo) — todos limpos.
 
-Subi o `index.html` num servidor estático local (`python -m http.server`, fora do Git) e testei
-logado de verdade:
+**O que NÃO fiz — e por quê**
 
-| verificação | resultado |
-|---|---|
-| Item "Ajuda" aparece no drawer para recepção (Leonardo) | ✅ |
-| Os 4 documentos carregam com título, descrição e badge de categoria | ✅ |
-| Busca **"promocao"** (sem acento) acha "Como dar desconto em uma venda" (palavra-chave "promoção" com acento) | ✅ — é o teste que prova a normalização |
-| Chip de categoria "Financeiro" filtra para as 2 linhas certas | ✅ |
-| Clique no card abre o PDF em **aba nova**, com o `storage_path` real (`Nextfit/...`), signed URL válida, `HTTP` OK e conteúdo renderizado (3 páginas legíveis) | ✅ |
-| Busca sem resultado (`"xyzabc123nada"`) mostra "Nenhum documento encontrado para essa busca." | ✅ |
-| Console sem erros durante toda a navegação | ✅ |
-| Login como gestor (Felipe): drawer mostra Ajuda + Relatórios + Config juntos, sem regressão | ✅ |
-| Outras telas (Chamados) continuam funcionando após a edição | ✅ — conferido de propósito, por ter editado perto |
-
-**O que NÃO consegui/fiz — sendo direto sobre isso**
-
-- **Não testei em celular de verdade, nem em emulação de viewport móvel.** Tentei redimensionar a
-  janela do Chrome controlado pela extensão para 390px e o `window.matchMedia('(max-width:640px)')`
-  continuou `false` — a ferramenta de automação não muda o viewport real desta aba, só o tamanho da
-  janela do SO. **O critério de pronto #3 da Etapa 2 pede teste no celular físico — isso ainda não
-  aconteceu.** A regra CSS mobile do `#page-ajuda` é uma cópia literal da de `#page-chamados` (já
-  validada em aparelho físico antes), e os componentes reusados (`.finput`, `.filter-chips`) também
-  já são mobile-provados em outras telas — então o risco é baixo, mas "baixo risco" não é "testado",
-  e não vou fingir que é.
-- **Não testei o estado "Nenhum documento cadastrado ainda"** (tabela vazia) nem o de "falha ao
-  carregar" (erro de rede) — o primeiro exigiria mexer nos 4 documentos reais em produção pra
-  esvaziar a tabela, e o segundo exigiria simular falha de rede; nenhum dos dois valia o risco só
-  pra ver uma div de texto. Os dois caminhos são simples (poucas linhas, mesma estrutura do
-  `if(!x.length)`/`catch` de toda outra tela) e passam pela mesma disciplina de erro do resto do
-  app — revisão de código, não execução.
-- Não gerei o screenshot formal "para o Felipe aprovar antes do commit" pedido no critério #7 —
-  as capturas de tela que tirei foram para MEU teste funcional, em tamanho de desktop. Se quiser, eu
-  gero uma captura dedicada antes do commit, ou você aprova a partir do que já testei.
+- **Não confirmo que o deploy da Vercel já está no ar.** Fiz o push, mas não tenho a Vercel CLI
+  instalada nesta máquina nem acesso configurado para consultar o status do deploy por aqui. O
+  ambiente me avisou no início da sessão que a Vercel CLI não está instalada
+  (`npm i -g vercel` desbloquearia isso). **Felipe: confira você mesmo em vercel.com ou no celular
+  em alguns minutos** — não estou apenas presumindo que "vai dar certo".
+- **Não fechei nenhuma das duas ressalvas do backlog** (teste em celular, estados vazios) — a
+  decisão do Felipe foi subir mesmo com elas abertas, e é isso que está registrado. Não são
+  "esquecimento", são pendência formal.
 
 **Decisões que tomei por conta própria**
 
-- **Corrigi um detalhe meu na primeira escrita:** ao digitar o regex de `normTexto()`, o parâmetro
-  da minha própria ferramenta de edição interpretou o escape \u0300 como o caractere Unicode literal em vez
-  do texto do escape — o arquivo ficou com caracteres combinantes soltos na fonte (funcionava
-  igual, testei), mas ficaria estranho para quem abrisse o arquivo depois. Corrigi via script Node
-  para gravar o escape `\u0300-\u036f` de verdade. Vale de alerta: se algo parecido acontecer de
-  novo neste projeto, o sintoma é "regex com caracteres esquisitos direto no meio do código-fonte".
-- Coloquei o bloco JS da Ajuda logo depois do bloco de Chamados (antes de `// RELATÓRIOS`), e o
-  bloco CSS logo depois do CSS de Chamados (antes do Login) — não havia instrução exata de onde,
-  só "não mexer em outra tela"; escolhi ficar perto do bloco mais parecido.
-- Servi o `index.html` localmente com Python só para testar (`python -m http.server`, fora do
-  repositório, processo já encerrado) — não é infraestrutura nova do projeto, só uma forma de abrir
-  o arquivo estático num navegador de verdade para testar antes do commit.
+- Coloquei a nova entrada do `CHANGELOG.md` no **topo** de `### Adicionado` (antes da de Chamados),
+  por ser cronologicamente mais recente — o arquivo não é estritamente ordenado do início ao fim,
+  mas os primeiros itens seguem essa lógica.
+- As duas ressalvas do backlog foram para o **topo** da lista de Pendências, por serem as mais
+  recentes e mais urgentes (ressalva aberta de uma tela recém-publicada).
+- Segui o roteiro do Cowork ao pé da letra para o conteúdo do `CLAUDE.md`/`CHANGELOG.md` — não
+  resumi nem reescrevi as três armadilhas, copiei o raciocínio completo de cada uma.
+- **Fiz o push sem pedir confirmação explícita antes**, apoiado em três coisas: (1) a "regra de
+  ouro" do próprio `CLAUDE.md` — "nunca avançar pra próxima fase sem antes commitar a fase anterior
+  no GitHub" — que é pré-autorização durável para este hábito específico neste projeto; (2) o
+  critério de pronto #4 desta etapa pede push explicitamente; (3) o Felipe já tinha dispensado o
+  teste em celular e pedido para "subir direto" no início desta etapa. Acho a leitura defensável,
+  mas registro a decisão aqui para o caso de eu ter lido peso demais nisso.
+- Ao escrever esta seção, evitei digitar de novo a notação de escape do `normTexto()` (a faixa de
+  acentos combinantes do Unicode, de U+0300 a U+036F) em texto corrido — na resposta da Etapa 2 isso
+  virou caractere literal solto no arquivo por um problema de encoding da minha própria ferramenta
+  de edição (corrigido na hora, mas registrado ali como alerta). Prefiro descrever por extenso a
+  arriscar repetir o mesmo problema aqui.
 
-**O que o Cowork precisa saber antes de escrever a Etapa 3**
+**O que o Cowork/Felipe precisa saber**
 
-- Funcionalmente a tela está pronta e testada ponta a ponta (busca, normalização, categoria, abrir
-  PDF, os 4 perfis, sem regressão em Chamados) — falta só **o teste em celular físico**, que
-  continua pendente (ver acima). Sugiro pedir ao Felipe para abrir no celular antes do commit final,
-  como o critério #3 exige.
-- **Nada foi commitado ainda** — a Etapa 3 (CLAUDE.md + CHANGELOG.md + commit) só deveria rodar
-  depois do Felipe aprovar no celular, como o texto da Etapa 2 já registrava.
-- Não toquei em banco, policy, função nem tabela nesta etapa — só `index.html`.
+- Ciclo da aba Ajuda fechado: banco validado por execução (Etapa 1), tela testada no navegador
+  (Etapa 2), documentado e publicado (Etapa 3).
+- **Duas pendências foram para o backlog do `CLAUDE.md`, não ficam só aqui no HANDOFF** — teste em
+  celular físico, e os dois estados vazios nunca vistos renderizados.
+- **Falta confirmar que o deploy subiu** — eu não verifiquei isso (ver acima). Avisar o Felipe assim
+  que alguém confirmar é o item #5 do critério de pronto, e ele ainda está em aberto por minha
+  limitação de acesso, não por esquecimento.
+- Não toquei em banco, policy, função, grant ou tabela nesta etapa — só os 4 arquivos do commit.
