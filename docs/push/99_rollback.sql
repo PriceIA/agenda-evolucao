@@ -7,3 +7,5 @@ drop table if exists public.push_subscriptions;  -- apaga as inscrições dos ap
 -- delete from vault.secrets where name in ('notificar_treino_url', 'notificar_treino_secret');
 -- A Edge Function: npx supabase functions delete notificar-treino --project-ref indapxewhfobzxnwswhy
 -- pg_net fica instalada (outras coisas podem usar; não atrapalha).
+-- Grants do 03 (só se quiser voltar exatamente ao estado anterior):
+-- revoke select on public.equipe from service_role;

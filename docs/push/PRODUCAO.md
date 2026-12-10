@@ -97,6 +97,8 @@ Rode `docs/push/01_push_subscriptions.sql`. Esperado no fim: `rls = true` e 4 po
 ## Passo 6 — Criar o gatilho
 
 Rode `docs/push/02_trigger_notificar_treino.sql`. Esperado no fim: 1 linha `notificar_treino_novo`.
+
+Depois rode `docs/push/03_grants_service_role.sql` (a função precisa ler a `equipe`; em produção faltava esse grant).
 A partir daqui, todo treino **pendente** cadastrado tenta avisar o professor (quem não ligou os
 avisos simplesmente não recebe nada; o cadastro nunca falha por causa disso).
 
