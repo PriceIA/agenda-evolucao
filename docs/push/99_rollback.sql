@@ -9,3 +9,10 @@ drop table if exists public.push_subscriptions;  -- apaga as inscrições dos ap
 -- pg_net fica instalada (outras coisas podem usar; não atrapalha).
 -- Grants do 03 (só se quiser voltar exatamente ao estado anterior):
 -- revoke select on public.equipe from service_role;
+-- Lembrete de 3 em 3 dias (04):
+-- select cron.unschedule('lembrete-treinos-9h');
+-- drop function if exists public.enviar_lembretes_treino(date);
+-- Cancelar pedido (05) — tirar o site com o botão ANTES (ele lê as colunas):
+-- drop trigger if exists treino_cancelamento on public.montagem_treinos;
+-- drop function if exists public.tg_treino_cancelamento();
+-- alter table public.montagem_treinos drop column if exists cancelado_por, drop column if exists cancelado_em;  -- perde "quem cancelou/quando"

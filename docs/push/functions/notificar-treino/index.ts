@@ -53,7 +53,11 @@ Deno.serve(async (req) => {
     return json(401, { erro: 'segredo inválido' });
   }
 
-  const { record } = (await req.json()) as { record?: Treino };
+  // lembrete_dias vem da rotina diária (pg_cron) de lembrete; sem ele é o aviso de treino novo.
+  const { record, lembrete_dias } = (await req.json()) as {
+    record?: Treino;
+    lembrete_dias?: number;
+  };
   if (!record?.professor_id) return json(400, { erro: 'payload sem record.professor_id' });
   if (record.status !== 'pendente')
     return json(200, { enviados: 0, motivo: 'treino não está pendente' });
@@ -76,12 +80,21 @@ Deno.serve(async (req) => {
   if (!subs?.length) return json(200, { enviados: 0, motivo: 'professor sem aparelho inscrito' });
 
   const quando = dataBR(record.data_inicio_desejada);
-  const mensagem = JSON.stringify({
-    title: 'Treino novo para montar',
-    body: `${record.aluno_nome}${quando ? ` · começa em ${quando}` : ''}`,
-    url: '/treinos',
-    tag: `treino-${record.id}`,
-  });
+  const mensagem = JSON.stringify(
+    lembrete_dias
+      ? {
+          title: 'Lembrete: treino para montar',
+          body: `${record.aluno_nome} · pendente há ${lembrete_dias} dias`,
+          url: '/treinos',
+          tag: `treino-${record.id}`, // substitui o aviso anterior do mesmo treino em vez de empilhar
+        }
+      : {
+          title: 'Treino novo para montar',
+          body: `${record.aluno_nome}${quando ? ` · começa em ${quando}` : ''}`,
+          url: '/treinos',
+          tag: `treino-${record.id}`,
+        },
+  );
 
   let enviados = 0;
   const removidos: string[] = [];
@@ -114,7 +127,7 @@ Deno.serve(async (req) => {
   }
 
   console.log(
-    `notificar-treino: treino=${record.id} enviados=${enviados} removidos=${removidos.length} falhas=${falhas.length}`,
+    `notificar-treino: ${lembrete_dias ? `lembrete ${lembrete_dias}d ` : ''}treino=${record.id} enviados=${enviados} removidos=${removidos.length} falhas=${falhas.length}`,
   );
   return json(200, { enviados, removidos: removidos.length, falhas });
 });

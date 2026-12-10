@@ -489,6 +489,8 @@ body.drawer-open .app-content{overflow:hidden}
 #page-treinos .treino-acao{background:var(--white);color:#8a3400;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
 #page-treinos .treino-acao:hover:not(:disabled){background:#ffe9d6}
 #page-treinos .treino-acao:disabled{opacity:0.6;cursor:not-allowed}
+#page-treinos .treino-acao.treino-cancelar{background:rgba(255,255,255,0.10);color:var(--white);border:1px solid rgba(255,255,255,0.5);box-shadow:none}
+#page-treinos .treino-acao.treino-cancelar:hover:not(:disabled){background:rgba(255,255,255,0.2)}
 #page-treinos .btn-add{background:var(--white);color:#8a3400;box-shadow:0 4px 14px rgba(0,0,0,0.25)}
 #page-treinos .btn-add:hover{background:#ffe9d6}
 #page-treinos .empty{color:rgba(255,255,255,0.75)}
@@ -852,6 +854,11 @@ body.drawer-open .app-content{overflow:hidden}
 #page-ajuda .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
 #page-ajuda .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
 #page-ajuda .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+/* Filtros de Treinos e do relatório: mesmas chips de vidro da Ajuda/Chamados */
+#page-treinos .filter-chips .chip,#page-relatorios .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
+#page-treinos .filter-chips .chip:hover,#page-relatorios .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
+#page-treinos .filter-chips .chip.on,#page-relatorios .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+#page-treinos .filter-chips,#page-relatorios .filter-chips{margin-bottom:10px}
 #page-ajuda .empty{color:rgba(255,255,255,0.75)}
 #page-ajuda .loading-state{color:rgba(255,255,255,0.75)}
 #page-ajuda .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
@@ -1197,6 +1204,10 @@ body.drawer-open .app-content{overflow:hidden}
           <div class="form-msg" id="push-msg" role="alert"></div>
           <div><button class="treino-acao" id="push-botao" type="button" style="display:none">Ligar avisos</button></div>
         </section>
+        <!-- Filtros: montados SAEM da lista por padrão para professor/recepção (só interessam
+             a relatório). Gestor/administração começam em "Todos". renderTreinosFiltros() monta. -->
+        <div class="filter-chips" id="treinos-filtro-status" role="group" aria-label="Filtrar por situação"></div>
+        <div class="filter-chips" id="treinos-filtro-periodo" role="group" aria-label="Filtrar por data do pedido"></div>
         <div class="treinos-grid" id="treinos-container"></div>
       </div>
 
@@ -2044,6 +2055,7 @@ async function logout(){
   document.getElementById('screen-app').classList.remove('visible');document.getElementById('screen-app').classList.add('hidden-up');
   showLoginScreen();
   currentRole='';currentUserName='';currentEquipeId='';treinos=[];
+  treinosFiltroStatus=null;treinosFiltroPeriodo='tudo'; // próximo login começa no padrão do perfil dele
   // não deixar relatório aberto esperando o próximo login
   relatorioAberto=null;document.getElementById('relatorios-detalhe').innerHTML='';
   // idem para o Planejamento: quadro aberto e cartões do usuário anterior saem da memória
@@ -2094,7 +2106,7 @@ function canSee(ev){
 
 function filterEv(f,el){
   currentFilter=f;
-  document.querySelectorAll('.filter-chips .chip').forEach(c=>{c.classList.remove('on','orange');});
+  document.querySelectorAll('#page-agenda .filter-chips .chip').forEach(c=>{c.classList.remove('on','orange');}); // só a Agenda: antes apagava as chips das outras abas
   el.classList.add('on');if(f!=='todos')el.classList.add('orange');
   renderEvents();
 }
@@ -2311,8 +2323,8 @@ async function deleteRodo(id){
 // vizinhas aqui.
 // O RLS já filtra as linhas: professor recebe só as dele, gestor/recepção recebem
 // todas. Não refiltrar no JS — e não assumir que dá pra ver mais do que veio.
-const CAMPOS_TREINO='id,aluno_nome,data_solicitacao,data_inicio_desejada,status,data_montagem,observacoes,professor_id,avaliador_id,montado_por';
-const EMBED_TREINO=',professor:professor_id(nome),avaliador:avaliador_id(nome),montador:montado_por(nome)';
+const CAMPOS_TREINO='id,aluno_nome,data_solicitacao,data_inicio_desejada,status,data_montagem,observacoes,professor_id,avaliador_id,montado_por,cancelado_por,cancelado_em';
+const EMBED_TREINO=',professor:professor_id(nome),avaliador:avaliador_id(nome),montador:montado_por(nome),cancelador:cancelado_por(nome)';
 
 // timestamptz (data_montagem/created_at) — diferente das colunas `date`, que usam fmtDate()
 function fmtDataHora(ts){
@@ -2378,11 +2390,51 @@ function updateTreinosBadge(){
 }
 function irParaTreinos(){goPage('treinos');}
 
+// FILTROS DA ABA TREINOS — tudo em memória, em cima do que o RLS já entregou.
+// Status: professor e recepção só querem o que falta fazer (padrão "Pendentes");
+// gestor/administração começam em "Todos". Período: pela data do PEDIDO (data_solicitacao).
+const FILTRO_STATUS_TREINO=[['pendente','Pendentes'],['montado','Montados'],['cancelado','Cancelados'],['todos','Todos']];
+const FILTRO_PERIODO_TREINO=[['tudo','Qualquer data'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']];
+let treinosFiltroStatus=null;   // null = padrão do perfil (decidido em statusPadraoTreino)
+let treinosFiltroPeriodo='tudo';
+function statusPadraoTreino(){return(currentRole==='gestor'||currentRole==='administracao')?'todos':'pendente';}
+function statusTreinoAtivo(){return treinosFiltroStatus||statusPadraoTreino();}
+// Pedido dentro do período? Compara datas de calendário de São Paulo (ver diaSaoPaulo/diasEntre).
+function dentroDoPeriodo(dataSolic,periodo){
+  if(periodo==='tudo')return true;
+  const d=diasEntre(dataSolic,diaSaoPaulo(new Date()));
+  return d!==null&&d<=Number(periodo);
+}
+function filtrarListaTreinos(lista,status,periodo){
+  return lista.filter(t=>(status==='todos'||t.status===status)&&dentroDoPeriodo(t.data_solicitacao,periodo));
+}
+function renderTreinosFiltros(){
+  const st=statusTreinoAtivo();
+  const conta=s=>filtrarListaTreinos(treinos,s,treinosFiltroPeriodo).length;
+  const ws=document.getElementById('treinos-filtro-status');
+  const wp=document.getElementById('treinos-filtro-periodo');
+  if(!ws||!wp)return;
+  ws.innerHTML=FILTRO_STATUS_TREINO.map(([v,r])=>`<button type="button" class="chip${st===v?' on':''}" aria-pressed="${st===v}" onclick="filtrarTreinos('status','${v}')">${r} (${conta(v)})</button>`).join('');
+  wp.innerHTML=FILTRO_PERIODO_TREINO.map(([v,r])=>`<button type="button" class="chip${treinosFiltroPeriodo===v?' on':''}" aria-pressed="${treinosFiltroPeriodo===v}" onclick="filtrarTreinos('periodo','${v}')">${r}</button>`).join('');
+}
+function filtrarTreinos(tipo,valor){
+  if(tipo==='status')treinosFiltroStatus=valor;else treinosFiltroPeriodo=valor;
+  renderTreinos();
+}
+
 function renderTreinos(){
   const c=document.getElementById('treinos-container');
+  renderTreinosFiltros();
   if(!treinos.length){c.innerHTML='<div class="empty">Nenhum treino na fila.</div>';return;}
+  const st=statusTreinoAtivo();
+  const visiveis=filtrarListaTreinos(treinos,st,treinosFiltroPeriodo);
+  if(!visiveis.length){
+    const nada={pendente:'Nenhum treino pendente. Tudo em dia! 🎉',montado:'Nenhum treino montado',cancelado:'Nenhum pedido cancelado',todos:'Nenhum treino'}[st];
+    c.innerHTML=`<div class="empty">${nada}${treinosFiltroPeriodo==='tudo'?(st==='pendente'?'':'.'):' neste período.'}</div>`;
+    return;
+  }
   // pendente primeiro; dentro do mesmo status, quem espera há mais tempo no topo
-  const ordenados=[...treinos].sort((a,b)=>{
+  const ordenados=[...visiveis].sort((a,b)=>{
     const pa=STATUS_TREINO_ORDEM[a.status]??9,pb=STATUS_TREINO_ORDEM[b.status]??9;
     if(pa!==pb)return pa-pb;
     return(a.data_solicitacao||'').localeCompare(b.data_solicitacao||'');
@@ -2401,13 +2453,49 @@ function renderTreinos(){
           ${t.data_inicio_desejada?`<span>▶ Início ${fmtDate(t.data_inicio_desejada)}</span>`:''}
         </div>
         ${montado?`<div class="treino-montagem">✅ Montado ${fmtDataHora(t.data_montagem)} por ${esc(nomeEquipe(t.montador,t.montado_por))}</div>`:''}
+        ${t.status==='cancelado'?`<div class="treino-montagem">✖ Cancelado${t.cancelado_em?' '+fmtDataHora(t.cancelado_em):''}${t.cancelado_por?' por '+esc(nomeEquipe(t.cancelador,t.cancelado_por)):''}</div>`:''}
       </div>
       <div class="treino-right">
         <div class="treino-status st-${st}">${st}</div>
         ${st==='pendente'?`<button class="treino-acao" onclick="marcarMontado('${esc(t.id)}',this)">✓ Montado</button>`:''}
+        ${st==='pendente'&&podeCadastrarTreino()?`<button class="treino-acao treino-cancelar" onclick="cancelarPedido('${esc(t.id)}',this)">✖ Cancelar pedido</button>`:''}
       </div>
     </div>`;
   }).join('');
+}
+
+// CANCELAR PEDIDO (recepção e gestor). Quem grava cancelado_por/cancelado_em é o gatilho
+// treino_cancelamento no banco, que também RECUSA professor (docs/push/05_cancelar_pedido.sql).
+// O botão só aparece para quem cadastra (podeCadastrarTreino) — conveniência, não segurança.
+async function cancelarPedido(id,btn){
+  if(!sbClient){toast('❌ Componente de login não carregou. Recarregue a página.',4000);return;}
+  const t=treinos.find(x=>x.id===id);
+  if(!confirm(`Cancelar o pedido de treino de ${t?t.aluno_nome:'este aluno'}?\n\nO pedido sai da lista de pendentes, o professor para de receber lembretes e o cancelamento fica registrado no relatório.`))return;
+  if(btn){btn.disabled=true;btn.textContent='Cancelando...';}
+  try{
+    // .eq('status','pendente'): não "cancela" o que já foi montado. .select('id'): zero linhas = barrado.
+    const{data,error}=await sbClient.from('montagem_treinos').update({status:'cancelado'})
+      .eq('id',id).eq('status','pendente').select('id');
+    if(error){
+      console.error('Erro ao cancelar pedido:',error);
+      toast(/permission|row-level|42501|Só a recepção/i.test((error.message||'')+(error.code||''))
+        ? '❌ Só a recepção ou o gestor podem cancelar pedidos.'
+        : '❌ Não foi possível cancelar. Tente de novo.',4500);
+      return;
+    }
+    if(!data||!data.length){
+      toast('❌ Não foi possível cancelar: o pedido já foi montado ou cancelado, ou você não tem permissão. A lista foi atualizada.',5000);
+      await loadTreinos();
+      return;
+    }
+    toast('✖ Pedido cancelado');
+    await loadTreinos();
+  }catch(err){
+    console.error('Erro inesperado ao cancelar pedido:',err);
+    toast('❌ Não foi possível conectar. Verifique sua internet e tente de novo.',4500);
+  }finally{
+    if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent='✖ Cancelar pedido';}
+  }
 }
 
 // CONFIRMAR MONTAGEM
@@ -3101,14 +3189,16 @@ const RELATORIOS=[
    desc:'Quantos andamentos cada pessoa registrou na fila',render:renderRelChamadosPessoa}
 ];
 let relatorioAberto=null;
+let relPeriodo='tudo'; // período do relatório de treinos (pela data do pedido), mesmas opções da aba Treinos
+function filtrarRelPeriodo(v){relPeriodo=v;if(relatorioAberto)abrirRelatorio(relatorioAberto);}
 
 // Busca: mesmo padrão AUTENTICADO da aba Treinos (ver o bloco TREINOS acima).
 // Os helpers sbGet/sbPost mandam a anon key e tomariam 401/42501 nesta tabela.
 // count:'exact' não é enfeite — ver o aviso de truncamento em renderRelTreinosProf.
-const CAMPOS_REL='professor_id,status,data_solicitacao,data_montagem';
+const CAMPOS_REL='professor_id,status,data_solicitacao,data_montagem,aluno_nome,cancelado_por,cancelado_em';
 async function carregarRelTreinos(){
   let{data,error,count}=await sbClient.from('montagem_treinos')
-    .select(CAMPOS_REL+',professor:professor_id(nome)',{count:'exact'});
+    .select(CAMPOS_REL+',professor:professor_id(nome),cancelador:cancelado_por(nome)',{count:'exact'});
   if(error){
     console.warn('Embedding falhou no relatório, tentando consulta simples:',error);
     const r=await sbClient.from('montagem_treinos').select(CAMPOS_REL,{count:'exact'});
@@ -3236,8 +3326,10 @@ function loadRelatorios(){
 
 async function renderRelTreinosProf(box){
   if(!sbClient){box.innerHTML='<div class="empty">O componente de login não carregou. Recarregue a página.</div>';return;}
-  const{linhas,total}=await carregarRelTreinos();
+  const{linhas:todas,total}=await carregarRelTreinos();
+  const linhas=todas.filter(t=>dentroDoPeriodo(t.data_solicitacao,relPeriodo));
   const profs=agregarTreinosPorProfessor(linhas);
+  const chipsPeriodo=`<div class="filter-chips" role="group" aria-label="Período do relatório">${FILTRO_PERIODO_TREINO.map(([v,r])=>`<button type="button" class="chip${relPeriodo===v?' on':''}" aria-pressed="${relPeriodo===v}" onclick="filtrarRelPeriodo('${v}')">${r}</button>`).join('')}</div>`;
 
   const totMontados=profs.reduce((s,p)=>s+p.montados,0);
   const totPendentes=profs.reduce((s,p)=>s+p.pendentes,0);
@@ -3250,8 +3342,8 @@ async function renderRelTreinosProf(box){
   // O PostgREST corta em 1000 linhas por padrão. Sem este aviso, passando de mil
   // treinos o relatório mostraria números menores SEM avisar — exatamente o tipo de
   // falha silenciosa que já mordeu este projeto na pausa do Supabase.
-  if(total!=null&&total>linhas.length){
-    avisos.push(`⚠️ Números incompletos: o banco tem ${total} treinos, mas esta consulta trouxe apenas ${linhas.length} (limite da API). Os totais abaixo estão subestimados — avise o desenvolvedor para paginar a busca.`);
+  if(total!=null&&total>todas.length){
+    avisos.push(`⚠️ Números incompletos: o banco tem ${total} treinos, mas esta consulta trouxe apenas ${todas.length} (limite da API). Os totais abaixo estão subestimados — avise o desenvolvedor para paginar a busca.`);
   }
   if(totSemData){
     avisos.push(`⚠️ ${totSemData} treino(s) marcados como montados estão sem data de montagem e ficaram fora do tempo médio. A média é sobre ${totComData} de ${totMontados} montados.`);
@@ -3265,11 +3357,21 @@ async function renderRelTreinosProf(box){
     return;
   }
 
-  box.innerHTML=
+  // Cancelados: fora das métricas por professor (decisão antiga, ver agregarTreinosPorProfessor),
+  // mas listados à parte com QUEM cancelou e QUANDO (pedido do Pedro, 10/12/2026).
+  const cancelados=linhas.filter(t=>t.status==='cancelado')
+    .sort((a,b)=>String(b.cancelado_em||'').localeCompare(String(a.cancelado_em||'')));
+  const blocoCancelados=cancelados.length?`<div class="sec-title" style="font-size:16px;margin:18px 0 8px">✖ Pedidos cancelados (${cancelados.length})</div>
+    <div class="rel-tabela">${cancelados.map(t=>`<div class="rel-linha" style="display:block">
+      <div class="rel-nome">${esc(t.aluno_nome||'—')}</div>
+      <div class="rel-card-desc" style="margin-top:3px">Professor: ${esc(nomeEquipe(t.professor,t.professor_id))} · cancelado ${t.cancelado_em?fmtDataHora(t.cancelado_em):'(sem data)'}${t.cancelado_por?' por '+esc(nomeEquipe(t.cancelador,t.cancelado_por)):''}</div>
+    </div>`).join('')}</div>`:'';
+  box.innerHTML=chipsPeriodo+
     avisos.map(a=>`<div class="rel-aviso">${esc(a)}</div>`).join('')+
     `<div class="rel-totais">
       <div><div class="rel-total-n">${totMontados}</div><div class="rel-total-l">Montados</div></div>
       <div><div class="rel-total-n">${totPendentes}</div><div class="rel-total-l">Pendentes</div></div>
+      <div><div class="rel-total-n">${cancelados.length}</div><div class="rel-total-l">Cancelados</div></div>
       <div><div class="rel-total-n">${fmtMediaDias(totSoma,totComData)}</div><div class="rel-total-l">Tempo médio geral</div></div>
     </div>
     <div class="rel-tabela">
@@ -3290,7 +3392,7 @@ async function renderRelTreinosProf(box){
           <div><div class="rel-v${p.pendentes?'':' zero'}">${p.pendentes}</div><div class="rel-m-lbl">Pendentes</div></div>
         </div>`;
       }).join('')}
-    </div>`;
+    </div>`+blocoCancelados;
 }
 
 // CHAMADOS POR PESSOA
