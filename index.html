@@ -489,6 +489,8 @@ body.drawer-open .app-content{overflow:hidden}
 #page-treinos .treino-acao{background:var(--white);color:#8a3400;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
 #page-treinos .treino-acao:hover:not(:disabled){background:#ffe9d6}
 #page-treinos .treino-acao:disabled{opacity:0.6;cursor:not-allowed}
+#page-treinos .treino-acao.treino-cancelar{background:rgba(255,255,255,0.10);color:var(--white);border:1px solid rgba(255,255,255,0.5);box-shadow:none}
+#page-treinos .treino-acao.treino-cancelar:hover:not(:disabled){background:rgba(255,255,255,0.2)}
 #page-treinos .btn-add{background:var(--white);color:#8a3400;box-shadow:0 4px 14px rgba(0,0,0,0.25)}
 #page-treinos .btn-add:hover{background:#ffe9d6}
 #page-treinos .empty{color:rgba(255,255,255,0.75)}
@@ -2321,8 +2323,8 @@ async function deleteRodo(id){
 // vizinhas aqui.
 // O RLS já filtra as linhas: professor recebe só as dele, gestor/recepção recebem
 // todas. Não refiltrar no JS — e não assumir que dá pra ver mais do que veio.
-const CAMPOS_TREINO='id,aluno_nome,data_solicitacao,data_inicio_desejada,status,data_montagem,observacoes,professor_id,avaliador_id,montado_por';
-const EMBED_TREINO=',professor:professor_id(nome),avaliador:avaliador_id(nome),montador:montado_por(nome)';
+const CAMPOS_TREINO='id,aluno_nome,data_solicitacao,data_inicio_desejada,status,data_montagem,observacoes,professor_id,avaliador_id,montado_por,cancelado_por,cancelado_em';
+const EMBED_TREINO=',professor:professor_id(nome),avaliador:avaliador_id(nome),montador:montado_por(nome),cancelador:cancelado_por(nome)';
 
 // timestamptz (data_montagem/created_at) — diferente das colunas `date`, que usam fmtDate()
 function fmtDataHora(ts){
@@ -2391,7 +2393,7 @@ function irParaTreinos(){goPage('treinos');}
 // FILTROS DA ABA TREINOS — tudo em memória, em cima do que o RLS já entregou.
 // Status: professor e recepção só querem o que falta fazer (padrão "Pendentes");
 // gestor/administração começam em "Todos". Período: pela data do PEDIDO (data_solicitacao).
-const FILTRO_STATUS_TREINO=[['pendente','Pendentes'],['montado','Montados'],['todos','Todos']];
+const FILTRO_STATUS_TREINO=[['pendente','Pendentes'],['montado','Montados'],['cancelado','Cancelados'],['todos','Todos']];
 const FILTRO_PERIODO_TREINO=[['tudo','Qualquer data'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']];
 let treinosFiltroStatus=null;   // null = padrão do perfil (decidido em statusPadraoTreino)
 let treinosFiltroPeriodo='tudo';
@@ -2427,7 +2429,7 @@ function renderTreinos(){
   const st=statusTreinoAtivo();
   const visiveis=filtrarListaTreinos(treinos,st,treinosFiltroPeriodo);
   if(!visiveis.length){
-    const nada={pendente:'Nenhum treino pendente. Tudo em dia! 🎉',montado:'Nenhum treino montado',todos:'Nenhum treino'}[st];
+    const nada={pendente:'Nenhum treino pendente. Tudo em dia! 🎉',montado:'Nenhum treino montado',cancelado:'Nenhum pedido cancelado',todos:'Nenhum treino'}[st];
     c.innerHTML=`<div class="empty">${nada}${treinosFiltroPeriodo==='tudo'?(st==='pendente'?'':'.'):' neste período.'}</div>`;
     return;
   }
@@ -2451,13 +2453,49 @@ function renderTreinos(){
           ${t.data_inicio_desejada?`<span>▶ Início ${fmtDate(t.data_inicio_desejada)}</span>`:''}
         </div>
         ${montado?`<div class="treino-montagem">✅ Montado ${fmtDataHora(t.data_montagem)} por ${esc(nomeEquipe(t.montador,t.montado_por))}</div>`:''}
+        ${t.status==='cancelado'?`<div class="treino-montagem">✖ Cancelado${t.cancelado_em?' '+fmtDataHora(t.cancelado_em):''}${t.cancelado_por?' por '+esc(nomeEquipe(t.cancelador,t.cancelado_por)):''}</div>`:''}
       </div>
       <div class="treino-right">
         <div class="treino-status st-${st}">${st}</div>
         ${st==='pendente'?`<button class="treino-acao" onclick="marcarMontado('${esc(t.id)}',this)">✓ Montado</button>`:''}
+        ${st==='pendente'&&podeCadastrarTreino()?`<button class="treino-acao treino-cancelar" onclick="cancelarPedido('${esc(t.id)}',this)">✖ Cancelar pedido</button>`:''}
       </div>
     </div>`;
   }).join('');
+}
+
+// CANCELAR PEDIDO (recepção e gestor). Quem grava cancelado_por/cancelado_em é o gatilho
+// treino_cancelamento no banco, que também RECUSA professor (docs/push/05_cancelar_pedido.sql).
+// O botão só aparece para quem cadastra (podeCadastrarTreino) — conveniência, não segurança.
+async function cancelarPedido(id,btn){
+  if(!sbClient){toast('❌ Componente de login não carregou. Recarregue a página.',4000);return;}
+  const t=treinos.find(x=>x.id===id);
+  if(!confirm(`Cancelar o pedido de treino de ${t?t.aluno_nome:'este aluno'}?\n\nO pedido sai da lista de pendentes, o professor para de receber lembretes e o cancelamento fica registrado no relatório.`))return;
+  if(btn){btn.disabled=true;btn.textContent='Cancelando...';}
+  try{
+    // .eq('status','pendente'): não "cancela" o que já foi montado. .select('id'): zero linhas = barrado.
+    const{data,error}=await sbClient.from('montagem_treinos').update({status:'cancelado'})
+      .eq('id',id).eq('status','pendente').select('id');
+    if(error){
+      console.error('Erro ao cancelar pedido:',error);
+      toast(/permission|row-level|42501|Só a recepção/i.test((error.message||'')+(error.code||''))
+        ? '❌ Só a recepção ou o gestor podem cancelar pedidos.'
+        : '❌ Não foi possível cancelar. Tente de novo.',4500);
+      return;
+    }
+    if(!data||!data.length){
+      toast('❌ Não foi possível cancelar: o pedido já foi montado ou cancelado, ou você não tem permissão. A lista foi atualizada.',5000);
+      await loadTreinos();
+      return;
+    }
+    toast('✖ Pedido cancelado');
+    await loadTreinos();
+  }catch(err){
+    console.error('Erro inesperado ao cancelar pedido:',err);
+    toast('❌ Não foi possível conectar. Verifique sua internet e tente de novo.',4500);
+  }finally{
+    if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent='✖ Cancelar pedido';}
+  }
 }
 
 // CONFIRMAR MONTAGEM
@@ -3157,10 +3195,10 @@ function filtrarRelPeriodo(v){relPeriodo=v;if(relatorioAberto)abrirRelatorio(rel
 // Busca: mesmo padrão AUTENTICADO da aba Treinos (ver o bloco TREINOS acima).
 // Os helpers sbGet/sbPost mandam a anon key e tomariam 401/42501 nesta tabela.
 // count:'exact' não é enfeite — ver o aviso de truncamento em renderRelTreinosProf.
-const CAMPOS_REL='professor_id,status,data_solicitacao,data_montagem';
+const CAMPOS_REL='professor_id,status,data_solicitacao,data_montagem,aluno_nome,cancelado_por,cancelado_em';
 async function carregarRelTreinos(){
   let{data,error,count}=await sbClient.from('montagem_treinos')
-    .select(CAMPOS_REL+',professor:professor_id(nome)',{count:'exact'});
+    .select(CAMPOS_REL+',professor:professor_id(nome),cancelador:cancelado_por(nome)',{count:'exact'});
   if(error){
     console.warn('Embedding falhou no relatório, tentando consulta simples:',error);
     const r=await sbClient.from('montagem_treinos').select(CAMPOS_REL,{count:'exact'});
@@ -3319,11 +3357,21 @@ async function renderRelTreinosProf(box){
     return;
   }
 
+  // Cancelados: fora das métricas por professor (decisão antiga, ver agregarTreinosPorProfessor),
+  // mas listados à parte com QUEM cancelou e QUANDO (pedido do Pedro, 10/12/2026).
+  const cancelados=linhas.filter(t=>t.status==='cancelado')
+    .sort((a,b)=>String(b.cancelado_em||'').localeCompare(String(a.cancelado_em||'')));
+  const blocoCancelados=cancelados.length?`<div class="sec-title" style="font-size:16px;margin:18px 0 8px">✖ Pedidos cancelados (${cancelados.length})</div>
+    <div class="rel-tabela">${cancelados.map(t=>`<div class="rel-linha" style="display:block">
+      <div class="rel-nome">${esc(t.aluno_nome||'—')}</div>
+      <div class="rel-card-desc" style="margin-top:3px">Professor: ${esc(nomeEquipe(t.professor,t.professor_id))} · cancelado ${t.cancelado_em?fmtDataHora(t.cancelado_em):'(sem data)'}${t.cancelado_por?' por '+esc(nomeEquipe(t.cancelador,t.cancelado_por)):''}</div>
+    </div>`).join('')}</div>`:'';
   box.innerHTML=chipsPeriodo+
     avisos.map(a=>`<div class="rel-aviso">${esc(a)}</div>`).join('')+
     `<div class="rel-totais">
       <div><div class="rel-total-n">${totMontados}</div><div class="rel-total-l">Montados</div></div>
       <div><div class="rel-total-n">${totPendentes}</div><div class="rel-total-l">Pendentes</div></div>
+      <div><div class="rel-total-n">${cancelados.length}</div><div class="rel-total-l">Cancelados</div></div>
       <div><div class="rel-total-n">${fmtMediaDias(totSoma,totComData)}</div><div class="rel-total-l">Tempo médio geral</div></div>
     </div>
     <div class="rel-tabela">
@@ -3344,7 +3392,7 @@ async function renderRelTreinosProf(box){
           <div><div class="rel-v${p.pendentes?'':' zero'}">${p.pendentes}</div><div class="rel-m-lbl">Pendentes</div></div>
         </div>`;
       }).join('')}
-    </div>`;
+    </div>`+blocoCancelados;
 }
 
 // CHAMADOS POR PESSOA

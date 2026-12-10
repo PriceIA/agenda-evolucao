@@ -22,6 +22,7 @@ let falhas = 0;
 const confere = (nome, ok, extra = '') => { console.log(`${ok ? '  ok  ' : '  FALHOU'} ${nome} ${extra}`); if (!ok) falhas++; };
 
 const tag = `Filtro ${Date.now()}`;
+const cancelar = `${tag} cancelar`;
 const novo = `${tag} pendente novo`, velho = `${tag} pendente antigo`, feito = `${tag} montado`;
 async function entrar(page, login) {
   await page.goto(APP + '/');
@@ -37,7 +38,7 @@ const chipOn = (page, id) => page.locator(`#${id} .chip.on`).innerText();
 psql(null, readFileSync(join(RAIZ, 'scripts', 'stubs-locais.sql'), 'utf8'));
 psql(`insert into public.montagem_treinos (aluno_nome, avaliador_id, professor_id, data_solicitacao, status, montado_por, data_montagem)
   select v.nome, r.id, b.id, current_date - v.dias, v.st, case when v.st='montado' then b.id end, case when v.st='montado' then now() end
-    from (values ('${novo}', 0, 'pendente'), ('${velho}', 40, 'pendente'), ('${feito}', 2, 'montado'), ('${tag} montado antigo', 40, 'montado')) v(nome, dias, st),
+    from (values ('${novo}', 0, 'pendente'), ('${velho}', 40, 'pendente'), ('${feito}', 2, 'montado'), ('${tag} montado antigo', 40, 'montado'), ('${cancelar}', 1, 'pendente')) v(nome, dias, st),
          public.equipe r, public.equipe b
    where r.nome = 'Recepção Teste' and b.nome = 'Professor B Teste';`);
 const nav = await chromium.launch();
@@ -61,6 +62,30 @@ try {
   confere('marcar como montado tira o treino de "Pendentes"', true);
   confere('gravou no banco', psql(`select status from public.montagem_treinos where aluno_nome='${novo}';`) === 'montado');
 
+  // professor NÃO cancela: sem botão, e o banco recusa mesmo forçando pela API
+  confere('professor não vê "Cancelar pedido"', (await p.locator('.treino-cancelar').count()) === 0);
+  const forcado = await p.evaluate(async (nome) => {
+    const t = treinos.find((x) => x.aluno_nome === nome);
+    const { data, error } = await sbClient.from('montagem_treinos').update({ status: 'cancelado' }).eq('id', t.id).select('id');
+    return error ? 'erro: ' + error.message : 'linhas: ' + (data || []).length;
+  }, cancelar);
+  confere('banco recusa cancelamento pelo professor', /^erro: Só a recepção/.test(forcado), `(${forcado})`);
+  confere('treino continua pendente', psql(`select status from public.montagem_treinos where aluno_nome='${cancelar}';`) === 'pendente');
+
+  // recepção cancela pelo botão
+  const r = await (await nav.newContext()).newPage();
+  r.on('dialog', (d) => d.accept());
+  await entrar(r, 'recepteste');
+  confere('recepção vê "Cancelar pedido" nos pendentes', (await r.locator('.treino-card', { hasText: cancelar }).locator('.treino-cancelar').count()) === 1);
+  await r.locator('.treino-card', { hasText: cancelar }).locator('.treino-cancelar').click();
+  await r.waitForFunction((n) => !document.getElementById('treinos-container').innerText.includes(n), cancelar, { timeout: 15000 });
+  confere('cancelado sai da lista de Pendentes', true);
+  const reg = psql(`select t.status || '|' || e.nome || '|' || (t.cancelado_em is not null) from public.montagem_treinos t left join public.equipe e on e.id = t.cancelado_por where t.aluno_nome='${cancelar}';`);
+  confere('banco registrou quem cancelou e quando', reg === 'cancelado|Recepção Teste|true', `(${reg})`);
+  await r.click('#treinos-filtro-status .chip:has-text("Cancelados")');
+  t = await lista(r);
+  confere('filtro "Cancelados" mostra quem cancelou', t.includes(cancelar) && t.includes('por Recepção Teste'));
+
   const g = await (await nav.newContext()).newPage();
   await entrar(g, 'gestorteste');
   confere('gestor começa em "Todos"', /^Todos/.test(await chipOn(g, 'treinos-filtro-status')));
@@ -73,6 +98,8 @@ try {
   await g.click('#rel-corpo .filter-chips .chip:has-text("Últimos 7 dias")');
   await g.locator('#rel-corpo .filter-chips .chip.on', { hasText: 'Últimos 7 dias' }).waitFor({ timeout: 15000 });
   const montados7 = Number(await g.locator('.rel-total-n').first().innerText());
+  const rel = await g.locator('#rel-corpo').innerText();
+  confere('relatório lista o pedido cancelado com quem e quando', rel.includes(cancelar) && /cancelado .*por Recepção Teste/.test(rel), rel.includes(cancelar) ? '' : '(texto: ' + rel.slice(-300).replace(/\s+/g, ' ') + ')');
   confere('relatório: "Últimos 7 dias" deixa de contar o montado de 40 dias atrás', montados7 < montadosTudo, `(tudo=${montadosTudo}, 7 dias=${montados7})`);
 } finally {
   await nav.close();
