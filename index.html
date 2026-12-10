@@ -852,6 +852,11 @@ body.drawer-open .app-content{overflow:hidden}
 #page-ajuda .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
 #page-ajuda .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
 #page-ajuda .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+/* Filtros de Treinos e do relatório: mesmas chips de vidro da Ajuda/Chamados */
+#page-treinos .filter-chips .chip,#page-relatorios .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
+#page-treinos .filter-chips .chip:hover,#page-relatorios .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
+#page-treinos .filter-chips .chip.on,#page-relatorios .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+#page-treinos .filter-chips,#page-relatorios .filter-chips{margin-bottom:10px}
 #page-ajuda .empty{color:rgba(255,255,255,0.75)}
 #page-ajuda .loading-state{color:rgba(255,255,255,0.75)}
 #page-ajuda .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
@@ -1197,6 +1202,10 @@ body.drawer-open .app-content{overflow:hidden}
           <div class="form-msg" id="push-msg" role="alert"></div>
           <div><button class="treino-acao" id="push-botao" type="button" style="display:none">Ligar avisos</button></div>
         </section>
+        <!-- Filtros: montados SAEM da lista por padrão para professor/recepção (só interessam
+             a relatório). Gestor/administração começam em "Todos". renderTreinosFiltros() monta. -->
+        <div class="filter-chips" id="treinos-filtro-status" role="group" aria-label="Filtrar por situação"></div>
+        <div class="filter-chips" id="treinos-filtro-periodo" role="group" aria-label="Filtrar por data do pedido"></div>
         <div class="treinos-grid" id="treinos-container"></div>
       </div>
 
@@ -2044,6 +2053,7 @@ async function logout(){
   document.getElementById('screen-app').classList.remove('visible');document.getElementById('screen-app').classList.add('hidden-up');
   showLoginScreen();
   currentRole='';currentUserName='';currentEquipeId='';treinos=[];
+  treinosFiltroStatus=null;treinosFiltroPeriodo='tudo'; // próximo login começa no padrão do perfil dele
   // não deixar relatório aberto esperando o próximo login
   relatorioAberto=null;document.getElementById('relatorios-detalhe').innerHTML='';
   // idem para o Planejamento: quadro aberto e cartões do usuário anterior saem da memória
@@ -2094,7 +2104,7 @@ function canSee(ev){
 
 function filterEv(f,el){
   currentFilter=f;
-  document.querySelectorAll('.filter-chips .chip').forEach(c=>{c.classList.remove('on','orange');});
+  document.querySelectorAll('#page-agenda .filter-chips .chip').forEach(c=>{c.classList.remove('on','orange');}); // só a Agenda: antes apagava as chips das outras abas
   el.classList.add('on');if(f!=='todos')el.classList.add('orange');
   renderEvents();
 }
@@ -2378,11 +2388,51 @@ function updateTreinosBadge(){
 }
 function irParaTreinos(){goPage('treinos');}
 
+// FILTROS DA ABA TREINOS — tudo em memória, em cima do que o RLS já entregou.
+// Status: professor e recepção só querem o que falta fazer (padrão "Pendentes");
+// gestor/administração começam em "Todos". Período: pela data do PEDIDO (data_solicitacao).
+const FILTRO_STATUS_TREINO=[['pendente','Pendentes'],['montado','Montados'],['todos','Todos']];
+const FILTRO_PERIODO_TREINO=[['tudo','Qualquer data'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['90','Últimos 90 dias']];
+let treinosFiltroStatus=null;   // null = padrão do perfil (decidido em statusPadraoTreino)
+let treinosFiltroPeriodo='tudo';
+function statusPadraoTreino(){return(currentRole==='gestor'||currentRole==='administracao')?'todos':'pendente';}
+function statusTreinoAtivo(){return treinosFiltroStatus||statusPadraoTreino();}
+// Pedido dentro do período? Compara datas de calendário de São Paulo (ver diaSaoPaulo/diasEntre).
+function dentroDoPeriodo(dataSolic,periodo){
+  if(periodo==='tudo')return true;
+  const d=diasEntre(dataSolic,diaSaoPaulo(new Date()));
+  return d!==null&&d<=Number(periodo);
+}
+function filtrarListaTreinos(lista,status,periodo){
+  return lista.filter(t=>(status==='todos'||t.status===status)&&dentroDoPeriodo(t.data_solicitacao,periodo));
+}
+function renderTreinosFiltros(){
+  const st=statusTreinoAtivo();
+  const conta=s=>filtrarListaTreinos(treinos,s,treinosFiltroPeriodo).length;
+  const ws=document.getElementById('treinos-filtro-status');
+  const wp=document.getElementById('treinos-filtro-periodo');
+  if(!ws||!wp)return;
+  ws.innerHTML=FILTRO_STATUS_TREINO.map(([v,r])=>`<button type="button" class="chip${st===v?' on':''}" aria-pressed="${st===v}" onclick="filtrarTreinos('status','${v}')">${r} (${conta(v)})</button>`).join('');
+  wp.innerHTML=FILTRO_PERIODO_TREINO.map(([v,r])=>`<button type="button" class="chip${treinosFiltroPeriodo===v?' on':''}" aria-pressed="${treinosFiltroPeriodo===v}" onclick="filtrarTreinos('periodo','${v}')">${r}</button>`).join('');
+}
+function filtrarTreinos(tipo,valor){
+  if(tipo==='status')treinosFiltroStatus=valor;else treinosFiltroPeriodo=valor;
+  renderTreinos();
+}
+
 function renderTreinos(){
   const c=document.getElementById('treinos-container');
+  renderTreinosFiltros();
   if(!treinos.length){c.innerHTML='<div class="empty">Nenhum treino na fila.</div>';return;}
+  const st=statusTreinoAtivo();
+  const visiveis=filtrarListaTreinos(treinos,st,treinosFiltroPeriodo);
+  if(!visiveis.length){
+    const nada={pendente:'Nenhum treino pendente. Tudo em dia! 🎉',montado:'Nenhum treino montado',todos:'Nenhum treino'}[st];
+    c.innerHTML=`<div class="empty">${nada}${treinosFiltroPeriodo==='tudo'?(st==='pendente'?'':'.'):' neste período.'}</div>`;
+    return;
+  }
   // pendente primeiro; dentro do mesmo status, quem espera há mais tempo no topo
-  const ordenados=[...treinos].sort((a,b)=>{
+  const ordenados=[...visiveis].sort((a,b)=>{
     const pa=STATUS_TREINO_ORDEM[a.status]??9,pb=STATUS_TREINO_ORDEM[b.status]??9;
     if(pa!==pb)return pa-pb;
     return(a.data_solicitacao||'').localeCompare(b.data_solicitacao||'');
@@ -3101,6 +3151,8 @@ const RELATORIOS=[
    desc:'Quantos andamentos cada pessoa registrou na fila',render:renderRelChamadosPessoa}
 ];
 let relatorioAberto=null;
+let relPeriodo='tudo'; // período do relatório de treinos (pela data do pedido), mesmas opções da aba Treinos
+function filtrarRelPeriodo(v){relPeriodo=v;if(relatorioAberto)abrirRelatorio(relatorioAberto);}
 
 // Busca: mesmo padrão AUTENTICADO da aba Treinos (ver o bloco TREINOS acima).
 // Os helpers sbGet/sbPost mandam a anon key e tomariam 401/42501 nesta tabela.
@@ -3236,8 +3288,10 @@ function loadRelatorios(){
 
 async function renderRelTreinosProf(box){
   if(!sbClient){box.innerHTML='<div class="empty">O componente de login não carregou. Recarregue a página.</div>';return;}
-  const{linhas,total}=await carregarRelTreinos();
+  const{linhas:todas,total}=await carregarRelTreinos();
+  const linhas=todas.filter(t=>dentroDoPeriodo(t.data_solicitacao,relPeriodo));
   const profs=agregarTreinosPorProfessor(linhas);
+  const chipsPeriodo=`<div class="filter-chips" role="group" aria-label="Período do relatório">${FILTRO_PERIODO_TREINO.map(([v,r])=>`<button type="button" class="chip${relPeriodo===v?' on':''}" aria-pressed="${relPeriodo===v}" onclick="filtrarRelPeriodo('${v}')">${r}</button>`).join('')}</div>`;
 
   const totMontados=profs.reduce((s,p)=>s+p.montados,0);
   const totPendentes=profs.reduce((s,p)=>s+p.pendentes,0);
@@ -3250,8 +3304,8 @@ async function renderRelTreinosProf(box){
   // O PostgREST corta em 1000 linhas por padrão. Sem este aviso, passando de mil
   // treinos o relatório mostraria números menores SEM avisar — exatamente o tipo de
   // falha silenciosa que já mordeu este projeto na pausa do Supabase.
-  if(total!=null&&total>linhas.length){
-    avisos.push(`⚠️ Números incompletos: o banco tem ${total} treinos, mas esta consulta trouxe apenas ${linhas.length} (limite da API). Os totais abaixo estão subestimados — avise o desenvolvedor para paginar a busca.`);
+  if(total!=null&&total>todas.length){
+    avisos.push(`⚠️ Números incompletos: o banco tem ${total} treinos, mas esta consulta trouxe apenas ${todas.length} (limite da API). Os totais abaixo estão subestimados — avise o desenvolvedor para paginar a busca.`);
   }
   if(totSemData){
     avisos.push(`⚠️ ${totSemData} treino(s) marcados como montados estão sem data de montagem e ficaram fora do tempo médio. A média é sobre ${totComData} de ${totMontados} montados.`);
@@ -3265,7 +3319,7 @@ async function renderRelTreinosProf(box){
     return;
   }
 
-  box.innerHTML=
+  box.innerHTML=chipsPeriodo+
     avisos.map(a=>`<div class="rel-aviso">${esc(a)}</div>`).join('')+
     `<div class="rel-totais">
       <div><div class="rel-total-n">${totMontados}</div><div class="rel-total-l">Montados</div></div>
