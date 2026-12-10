@@ -2535,7 +2535,7 @@ async function saveTreino(){
 // AUTENTICADO (RLS por pessoa: cada um só vê/grava/apaga as próprias linhas).
 // Chave PÚBLICA VAPID (pode ficar no front). A PRIVADA fica só nos segredos da Edge Function.
 // ⚠️ Trocar pelo valor de produção antes do deploy (ver docs/push/PRODUCAO.md).
-const VAPID_PUBLIC_KEY='COLOQUE_AQUI_A_CHAVE_PUBLICA_VAPID_DE_PRODUCAO';
+const VAPID_PUBLIC_KEY='BEwiwtIz3sFG20IznHiYvzoaihcnCpxqZzAXoGl-oTGXGQGC9gNbf9b-VezTrUy88rKJjE0lCbtoFQQ024C62A8';
 const PUSH_PRAZO_MS=90000; // Chrome recém-instalado leva ~30-60 s no 1º registro; o subscribe pode ficar parado para sempre se o serviço de push não responde
 
 function pushConfigurado(){return !!VAPID_PUBLIC_KEY&&!/^COLOQUE_AQUI/.test(VAPID_PUBLIC_KEY);}
