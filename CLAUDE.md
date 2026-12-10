@@ -763,6 +763,19 @@ refino completo.
   sbDelete falhar por erro de rede ou resposta não-ok. Tem botão de fechar (X), mas reaparece
   se uma nova chamada falhar depois.
 
+## Aviso de treino novo — Web Push (branch feat/push-treino-novo, 2026-12-10, AINDA NÃO EM PRODUÇÃO)
+- Fluxo: INSERT pendente em `montagem_treinos` → gatilho `notificar_treino_novo` (pg_net) → Edge
+  Function `notificar-treino` → serviço de push → `sw.js` (raiz) mostra o aviso. Clique abre `/?abrir=treinos`.
+- Cartão "Avisos de treino novo" na aba Treinos, **só professor** (`renderPushCard()`). Permissão só no clique.
+- `push_subscriptions`: uma linha por aparelho, **RLS por pessoa**; gravada com `sbClient` autenticado
+  + `.select('id')` (zero linhas = erro na tela). O `logout()` apaga a linha do aparelho ANTES do signOut.
+- `sw.js` **sem cache e sem fetch** de propósito (nenhuma versão velha do index.html presa no aparelho).
+  Só pode haver um service worker por escopo: juntar listeners nele, não registrar outro.
+- `VAPID_PUBLIC_KEY` no index.html é a chave **pública**; a privada e o `WEBHOOK_SECRET` ficam só
+  nos segredos da Edge Function. Placeholder até o deploy: o cartão avisa "não configurado".
+- `manifest.webmanifest` + ícones `icone-180/192/512.png` (iPhone só recebe push com o app na Tela de Início).
+- Produção: `docs/push/PRODUCAO.md` (SQL 00/01/02/99). Teste local: `docs/push/TESTE_LOCAL.md`.
+
 ## Pendências (backlog)
 - **⚠️ Aba Ajuda subiu sem teste em celular físico (09/09/2026).** Decisão do Felipe: validar em
   produção pelo PC. **O teste de desktop não cobre o risco desta tela** — `window.open` é sempre

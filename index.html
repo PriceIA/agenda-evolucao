@@ -4,8 +4,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agenda — Evolução Fit</title>
-<link rel="apple-touch-icon" href="file:///C:/Users/Usu%C3%A1rio/Downloads/409FB541-54AF-426B-8EE7-721737EA2E5C.png">
-<link rel="apple-touch-icon" sizes="180x180" href="file:///C:/Users/Usu%C3%A1rio/Downloads/409FB541-54AF-426B-8EE7-721737EA2E5C.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Evolução">
@@ -1189,6 +1190,13 @@ body.drawer-open .app-content{overflow:hidden}
           <div><div class="treinos-kicker">Montagem de treinos</div><div class="sec-title">Treinos</div></div>
           <button class="btn-add" id="btn-novo-treino" onclick="openTreinoModal()" style="display:none">+ Novo treino</button>
         </div>
+        <!-- Aviso de treino novo (Web Push). Só para professor; renderPushCard() decide. -->
+        <section class="treino-card" id="push-card" aria-label="Avisos de treino novo" style="display:none;margin-bottom:14px;flex-direction:column;align-items:stretch;gap:8px">
+          <div class="treino-aluno">🔔 Avisos de treino novo</div>
+          <div class="treino-meta" id="push-texto" style="white-space:normal"></div>
+          <div class="form-msg" id="push-msg" role="alert"></div>
+          <div><button class="treino-acao" id="push-botao" type="button" style="display:none">Ligar avisos</button></div>
+        </section>
         <div class="treinos-grid" id="treinos-container"></div>
       </div>
 
@@ -2024,9 +2032,12 @@ async function enterApp(role){
   if(isG)renderEquipeList();
   // depois do equipe: o fallback de nome do professor depende do array carregado
   await loadTreinos();
+  renderPushCard();        // aviso de treino novo (só professor)
+  abrirTreinosSePedido();  // veio do clique numa notificação
 }
 
 async function logout(){
+  await desligarAvisosAoSair(); // antes do signOut: sem sessão o RLS não deixa apagar a inscrição
   if(sbClient){const{error}=await sbClient.auth.signOut();if(error)console.error('Erro ao sair:',error);}
   // o drawer sai da tela e é esvaziado: itens de gestor não ficam no DOM deslogado
   closeDrawer();document.getElementById('drawer-bd').innerHTML='';
@@ -2515,6 +2526,139 @@ async function saveTreino(){
     console.error('Erro inesperado ao cadastrar treino:',err);
     showTreinoMsg('Não foi possível conectar. Verifique sua internet e tente de novo.',false);
   }finally{btn.disabled=false;btn.textContent='Criar treino';}
+}
+
+// ---------- AVISO DE TREINO NOVO (Web Push) ----------
+// Fluxo: recepção cadastra treino → gatilho no banco → Edge Function `notificar-treino` →
+// serviço de push do navegador → sw.js mostra a notificação no aparelho do professor.
+// A inscrição de cada aparelho fica em `push_subscriptions`, gravada com o sbClient
+// AUTENTICADO (RLS por pessoa: cada um só vê/grava/apaga as próprias linhas).
+// Chave PÚBLICA VAPID (pode ficar no front). A PRIVADA fica só nos segredos da Edge Function.
+// ⚠️ Trocar pelo valor de produção antes do deploy (ver docs/push/PRODUCAO.md).
+const VAPID_PUBLIC_KEY='BEwiwtIz3sFG20IznHiYvzoaihcnCpxqZzAXoGl-oTGXGQGC9gNbf9b-VezTrUy88rKJjE0lCbtoFQQ024C62A8';
+const PUSH_PRAZO_MS=90000; // Chrome recém-instalado leva ~30-60 s no 1º registro; o subscribe pode ficar parado para sempre se o serviço de push não responde
+
+function pushConfigurado(){return !!VAPID_PUBLIC_KEY&&!/^COLOQUE_AQUI/.test(VAPID_PUBLIC_KEY);}
+function pushSuportado(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+function ehIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function ehAppInstalado(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+function comPrazo(p,ms){return new Promise((ok,falha)=>{const t=setTimeout(()=>falha(new Error('prazo esgotado')),ms);p.then(v=>{clearTimeout(t);ok(v);},e=>{clearTimeout(t);falha(e);});});}
+function vapidParaBytes(b64){const s=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);return Uint8Array.from(bin,c=>c.charCodeAt(0));}
+
+let pushRegistroSW=null;
+function registrarSW(){
+  if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return Promise.resolve(null);
+  if(!pushRegistroSW)pushRegistroSW=navigator.serviceWorker.register('/sw.js').catch(e=>{console.error('Service worker não registrou:',e);return null;});
+  return pushRegistroSW;
+}
+registrarSW();
+
+async function inscricaoAtual(){
+  if(!pushSuportado())return null;
+  const reg=await navigator.serviceWorker.getRegistration();
+  return reg?await reg.pushManager.getSubscription():null;
+}
+
+// Estados: ios-instalar | sem-suporte | nao-configurado | bloqueado | ligado | desligado
+async function estadoPush(){
+  if(ehIOS()&&!ehAppInstalado())return'ios-instalar';
+  if(!pushSuportado())return'sem-suporte';
+  if(!pushConfigurado())return'nao-configurado';
+  if(Notification.permission==='denied')return'bloqueado';
+  try{if(Notification.permission==='granted'&&await inscricaoAtual())return'ligado';}catch(e){console.error('Erro ao ler inscrição:',e);}
+  return'desligado';
+}
+
+const TEXTO_PUSH={
+  'ios-instalar':'No iPhone, o aviso só funciona com o app na Tela de Início: toque em Compartilhar (o quadrado com a seta), depois em "Adicionar à Tela de Início", abra o app pelo ícone novo e volte aqui.',
+  'sem-suporte':'Este navegador não aceita avisos. No Android use o Chrome; no iPhone, o app na Tela de Início (iOS 16.4 ou mais novo).',
+  'nao-configurado':'Os avisos ainda não foram configurados neste app (falta a chave do servidor). Avise o gestor.',
+  'bloqueado':'Os avisos estão bloqueados neste aparelho. Libere as notificações deste site nos ajustes do navegador e abra o app de novo.',
+  'ligado':'✅ Avisos ligados neste aparelho. Você recebe um aviso quando a recepção cadastrar um treino para você.',
+  'desligado':'Receba um aviso no celular quando a recepção cadastrar um treino para você montar.'
+};
+
+async function renderPushCard(msgErro){
+  const card=document.getElementById('push-card');if(!card)return;
+  // Só o professor recebe aviso de treino novo (quem monta o treino).
+  if(currentRole!=='professor'){card.style.display='none';return;}
+  card.style.display='';
+  const est=await estadoPush();
+  document.getElementById('push-texto').textContent=TEXTO_PUSH[est];
+  const btn=document.getElementById('push-botao');
+  btn.style.display=(est==='desligado'||est==='ligado')?'':'none';
+  btn.disabled=false;
+  btn.textContent=est==='ligado'?'Desligar avisos':'Ligar avisos';
+  btn.onclick=est==='ligado'?desligarAvisos:ligarAvisos;
+  const m=document.getElementById('push-msg');
+  if(msgErro){m.textContent=msgErro;m.className='form-msg err';}else{m.textContent='';m.className='form-msg';}
+}
+
+// Chamado DIRETO pelo clique (Safari só mostra o pedido de permissão vindo de um toque).
+async function ligarAvisos(){
+  const btn=document.getElementById('push-botao');btn.disabled=true;btn.textContent='Ligando…';
+  let erro='';
+  try{
+    if(!sbClient){erro='O componente de login não carregou. Recarregue a página.';return;}
+    if(!pushConfigurado()){erro=TEXTO_PUSH['nao-configurado'];return;}
+    const permissao=await Notification.requestPermission();
+    if(permissao!=='granted'){erro=permissao==='denied'?TEXTO_PUSH.bloqueado:'Você não permitiu os avisos. Toque em "Ligar avisos" de novo e escolha Permitir.';return;}
+    await registrarSW();
+    const reg=await comPrazo(navigator.serviceWorker.ready,15000);
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      try{sub=await comPrazo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidParaBytes(VAPID_PUBLIC_KEY)}),PUSH_PRAZO_MS);}
+      catch(e){console.error('subscribe falhou:',e);erro='O serviço de avisos do navegador não respondeu. Confira a internet e tente de novo.';return;}
+    }
+    const j=sub.toJSON();
+    if(!j.endpoint||!j.keys||!j.keys.p256dh||!j.keys.auth){erro='O navegador não devolveu os dados do aparelho. Tente de novo.';return;}
+    const{data:sess}=await sbClient.auth.getSession();
+    const uid=sess&&sess.session?sess.session.user.id:null;
+    if(!uid){erro='Sua sessão expirou. Saia e entre de novo.';return;}
+    // .select('id'): sem isso um bloqueio do RLS pareceria sucesso (zero linhas, sem erro).
+    const{data,error}=await sbClient.from('push_subscriptions').upsert({
+      auth_user_id:uid,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,user_agent:navigator.userAgent.slice(0,300)
+    },{onConflict:'endpoint'}).select('id');
+    if(error){console.error('Erro ao gravar inscrição:',error);erro=/row-level|42501|permission/i.test((error.message||'')+' '+(error.code||''))?'Você não tem permissão para ligar avisos. Fale com o gestor.':'Não foi possível salvar os avisos. Tente de novo em alguns instantes.';return;}
+    if(!data||data.length===0){erro='O servidor não confirmou os avisos (nenhuma linha gravada). Fale com o gestor.';return;}
+    toast('🔔 Avisos ligados');
+  }catch(e){
+    console.error('Erro ao ligar avisos:',e);
+    erro='Não foi possível ligar os avisos. Verifique sua internet e tente de novo.';
+  }finally{await renderPushCard(erro);}
+}
+
+// Apaga a linha DESTE aparelho no banco e cancela a inscrição no navegador.
+// Precisa rodar ANTES do signOut: sem sessão o RLS não deixa apagar.
+async function removerAvisosDoAparelho(){
+  const sub=await inscricaoAtual();
+  if(!sub)return{ok:true};
+  let ok=true;
+  if(sbClient){
+    const{error}=await sbClient.from('push_subscriptions').delete().eq('endpoint',sub.endpoint).select('id');
+    if(error){console.error('Erro ao apagar inscrição:',error);ok=false;}
+  }
+  try{await sub.unsubscribe();}catch(e){console.error('unsubscribe falhou:',e);}
+  return{ok};
+}
+
+async function desligarAvisos(){
+  const btn=document.getElementById('push-botao');btn.disabled=true;btn.textContent='Desligando…';
+  let erro='';
+  try{const r=await removerAvisosDoAparelho();if(!r.ok)erro='Não foi possível desligar no servidor. Tente de novo.';else toast('🔕 Avisos desligados');}
+  catch(e){console.error('Erro ao desligar avisos:',e);erro='Não foi possível desligar os avisos. Tente de novo.';}
+  finally{await renderPushCard(erro);}
+}
+
+// Ao sair: este aparelho para de receber avisos de quem saiu. Com prazo, para nunca travar o Sair.
+async function desligarAvisosAoSair(){
+  try{await comPrazo(removerAvisosDoAparelho(),5000);}catch(e){console.error('Não desinscreveu ao sair:',e);}
+}
+
+// O clique na notificação abre /?abrir=treinos (o app não tem rotas).
+function abrirTreinosSePedido(){
+  const p=new URLSearchParams(location.search);
+  if(p.get('abrir')==='treinos'){goPage('treinos');history.replaceState(null,'',location.pathname);}
 }
 
 // ---------- CHAMADOS ----------
