@@ -11,6 +11,23 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Adicionado
+- **Barra de abas embaixo no celular, com vidro (2026-12-11, branch `feat/barra-abas-celular`,
+  em teste na prévia da Vercel, AINDA NÃO EM PRODUÇÃO).** Pedido do Felipe: navegação estilo
+  WhatsApp/Instagram no celular. Só ≤640px; o desktop não mudou (continua só o drawer).
+  - **Não é uma segunda navegação.** `renderTabbar()` lê o `NAV_GRUPOS` filtrado por perfil e mostra
+    os 4 primeiros na ordem do `BARRA_PRIORIDADE` (agenda, treinos, chamados, planejamento,
+    calendario, rodizio). "Mais" abre o **mesmo drawer** com tudo. Página nova continua entrando só
+    no `NAV_GRUPOS`.
+  - No celular o chip ☰ some (quem abre o drawer é o "Mais"); o drawer para em cima da barra.
+    "Mais" fica aceso com o drawer aberto ou quando a página atual não tem aba própria.
+  - Bolinha de treinos pendentes na aba Treinos, mesma contagem do `.tb-treinos-badge`.
+  - **Vidro mais forte que o dos cartões (blur 20px, base `rgba(43,22,8,0.45)`)** — decisão
+    consciente, mesma lógica do modal: camada de cima, fixa, com rótulo pequeno sobre cartões
+    rolando. Sem `backdrop-filter`: base `0.86`. Mantém `--vidro-refl` + linha de luz no topo; o
+    contorno inset dos 4 lados saiu (numa barra colada na borda virava moldura).
+  - Área segura do iPhone: `viewport-fit=cover` + `env(safe-area-inset-*)` na barra. Espaço no fim
+    de cada página (`--tabbar-h`) para o último cartão não ficar atrás da barra; toast sobe junto.
+  - Trocar de aba volta a página ao topo.
 - **Categoria `crm` na aba Ajuda (2026-09-09).** Segundo lote de PDFs do NextFit: 8 documentos
   novos, 7 deles de CRM (leads, funil, oportunidades, automações, atividades, dashboard, guia
   completo) — nenhuma das cinco categorias originais servia. CHECK de `documentos.categoria`

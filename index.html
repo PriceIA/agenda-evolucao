@@ -2,7 +2,7 @@
 <!-- saved from url=(0052)file:///C:/Users/Usu%C3%A1rio/Downloads/index_1.html -->
 <html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Agenda — Evolução Fit</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
@@ -47,6 +47,11 @@
   /* sombra de flutuação em tom QUENTE escuro: preto puro sobre o gradiente laranja
      parece colado, sem naturalidade */
   --vidro-sombra:0 14px 28px rgba(20,6,2,0.55);
+
+  /* altura da BARRA DE ABAS do celular, SEM a área segura do iPhone (a barra
+     soma o env(safe-area-inset-bottom) por conta própria). Quem precisa saber
+     onde a barra termina (páginas, drawer, toast) lê daqui. */
+  --tabbar-h:64px;
 }
 html,body{height:100%;font-family:'Inter',sans-serif;background:var(--off);color:var(--black);overflow:hidden}
 #app{width:100%;height:100vh;position:relative;overflow:hidden}
@@ -185,6 +190,28 @@ body.drawer-open .app-content{overflow:hidden}
 .tb-menu-chip.open span:nth-child(2){transform:rotate(-45deg)}
 .tb-menu-chip.open span:nth-child(3){opacity:0}
 .app-content{flex:1;overflow-y:auto;padding:22px 24px}
+
+/* BARRA DE ABAS DO CELULAR (2026-12-11) — estilo WhatsApp/Instagram.
+   Só existe no celular (≤640px, o mesmo corte do resto do mobile). No desktop
+   continua só o drawer. NÃO é uma segunda navegação: os itens saem do NAV_GRUPOS
+   (renderTabbar), na ordem do BARRA_PRIORIDADE, e "Mais" abre o MESMO drawer com
+   tudo. Página nova continua entrando só no NAV_GRUPOS.
+
+   Vidro: mesma receita dos painéis (refino + borda + saturate 180%), mas com blur
+   FORTE e base mais escura — mesma lógica do modal: é camada de cima, fixa, com
+   texto pequeno por cima de cartões rolando; blur 3px deixaria o texto de trás
+   brigando com os rótulos. Os ITENS não são vidro: o ativo é branco sólido
+   (mesma semântica do .drawer-item.active), os outros não têm fundo. */
+.tabbar{display:none}
+.tab-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;padding:0 2px;border:none;background:none;cursor:pointer;font-family:'Inter',sans-serif;color:rgba(255,255,255,0.8);-webkit-tap-highlight-color:transparent}
+.tab-pill{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:15px;font-size:18px;line-height:1;transition:background 0.2s}
+.tab-rot{max-width:100%;font-size:10.5px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,0.35)}
+.tab-item.active{color:var(--white)}
+.tab-item.active .tab-pill{background:var(--white);color:#8a3400}
+.tab-item.active .tab-rot{font-weight:800}
+/* bolinha de treinos pendentes: mesma cor do .tb-treinos-badge */
+.tab-badge{position:absolute;top:-4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--amber);color:var(--black);font-size:10.5px;font-weight:800;line-height:18px;text-align:center}
+.tab-mais-dots{font-size:20px;font-weight:900;letter-spacing:1px;line-height:1}
 .page{display:none;animation:fadeUp 0.3s ease both}
 .page.active{display:block}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -1049,6 +1076,30 @@ body.drawer-open .app-content{overflow:hidden}
   .tb-right>.tb-btn{display:none}
   .tb-more-wrap{display:block}
   #page-planejamento{margin:-16px -14px;padding:18px 14px 32px}
+
+  /* ---------- BARRA DE ABAS (celular) ---------- */
+  /* o ☰ sai: no celular quem abre o drawer é o "Mais" da barra de baixo */
+  .tb-menu-chip{display:none}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:250;
+    height:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));
+    padding:0 max(6px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(6px,env(safe-area-inset-left,0px));
+    border-top:1px solid rgba(255,255,255,0.4);
+    background:var(--vidro-refl),rgba(43,22,8,0.86);
+    /* do refino fica o reflexo (--vidro-refl, no background) e a linha de luz no
+       topo; o contorno inset dos 4 lados sai porque numa barra colada nas bordas
+       da tela ele desenhava uma "moldura" na lateral esquerda */
+    box-shadow:inset 0 2px 0 rgba(255,255,255,0.35),0 -10px 28px rgba(20,6,2,0.45)}
+  /* o espaço no fim de cada página: sem isso o último cartão fica escondido atrás
+     da barra. Vai na PÁGINA (que tem o gradiente) e não na .app-content, senão
+     sobraria uma faixa cinza-clara embaixo do gradiente. Seletor com #screen-app
+     para vencer os #page-x{padding:...} de cada tela. */
+  #screen-app .app-content>.page{padding-bottom:calc(32px + var(--tabbar-h) + env(safe-area-inset-bottom,0px))}
+  /* o drawer para em cima da barra: o "Mais" continua visível e fecha o menu */
+  .drawer-bg{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px))}
+  /* o aviso curto sobe para não nascer atrás da barra */
+  /* escondido ele fica abaixo da tela: com o bottom mais alto, os 80px originais
+     do translateY não bastavam e um pedaço preto aparecia em cima da barra */
+  .toast{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%) translateY(calc(var(--tabbar-h) + 140px))}
   /* colunas viram carrossel: uma por vez, encaixando na borda.
      No mobile não há drag — cada cartão usa o menu "⋮" para mudar de lista. */
   .plan-colunas{scroll-snap-type:x mandatory}
@@ -1056,6 +1107,14 @@ body.drawer-open .app-content{overflow:hidden}
   .plan-nova-lista{flex:0 0 60%}
   /* as duas datas empilham: lado a lado no modal estreito o campo fica espremido */
   .plan-datas{grid-template-columns:1fr}
+}
+/* vidro da barra de abas — separado e DEPOIS do @media do celular para poder
+   trocar a base. Repete o var(--vidro-refl) junto (regra 3 do refino). Sem
+   backdrop-filter, fica a base escura sólida-ish acima (0.86), que lê bem. */
+@media(max-width:640px){
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .tabbar{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);background:var(--vidro-refl),rgba(43,22,8,0.45)}
+  }
 }
 </style>
 </head>
@@ -1145,6 +1204,10 @@ body.drawer-open .app-content{overflow:hidden}
         <div class="drawer-bd" id="drawer-bd"></div>
       </nav>
     </div>
+
+    <!-- BARRA DE ABAS do celular. Montada por renderTabbar() a partir do
+         NAV_GRUPOS — não escrever item aqui. No desktop o CSS esconde. -->
+    <nav class="tabbar" id="tabbar" aria-label="Navegação principal"></nav>
 
     <div class="app-content">
       <!-- AGENDA -->
@@ -1855,6 +1918,7 @@ function atualizarBreadcrumb(nome){const el=document.getElementById('tb-page');i
 // acontece de verdade: "Gestão" só tem itens de gestor, então some inteiro para
 // professor e recepção.
 function renderDrawer(){
+  renderTabbar(); // a barra do celular sai da mesma fonte, no mesmo momento
   const bd=document.getElementById('drawer-bd');
   if(!bd)return;
   const ativa=(document.querySelector('.page.active')||{id:'page-agenda'}).id.replace('page-','');
@@ -1866,6 +1930,50 @@ function renderDrawer(){
         <span class="drawer-item-ic">${it.icone}</span><span>${it.rotulo}</span>
       </button>`).join('');
   }).join('');
+}
+
+// BARRA DE ABAS (celular). Não é uma segunda lista de páginas: pega os itens que o
+// perfil já enxerga no NAV_GRUPOS e mostra os 4 primeiros nesta ordem de
+// prioridade. O resto continua no drawer, aberto pelo "Mais". Página fora desta
+// lista simplesmente não vai para a barra (fica só no "Mais").
+// Resultado hoje: gestor/recepção = Agenda, Treinos, Chamados, Planejamento;
+// professor = Agenda, Treinos, Planejamento, Calendário;
+// administração = Agenda, Chamados, Calendário, Rodízio.
+const BARRA_PRIORIDADE=['agenda','treinos','chamados','planejamento','calendario','rodizio'];
+const BARRA_MAX=4;
+function itensBarra(){
+  const todos=NAV_GRUPOS.flatMap(g=>g.itens).filter(podeVerNavItem);
+  return BARRA_PRIORIDADE.map(p=>todos.find(i=>i.pagina===p)).filter(Boolean).slice(0,BARRA_MAX);
+}
+function paginaAtiva(){return(document.querySelector('.page.active')||{id:'page-agenda'}).id.replace('page-','');}
+function renderTabbar(){
+  const nav=document.getElementById('tabbar');
+  if(!nav)return;
+  const ativa=paginaAtiva();
+  nav.innerHTML=itensBarra().map(it=>
+    `<button class="tab-item" data-page="${it.pagina}" onclick="goPage('${it.pagina}')">
+      <span class="tab-pill"><span aria-hidden="true">${it.icone}</span>${it.pagina==='treinos'?'<span class="tab-badge" id="tab-treinos-badge" hidden></span>':''}</span>
+      <span class="tab-rot">${it.rotulo}</span>
+    </button>`).join('')+
+    `<button class="tab-item" id="tab-mais" onclick="toggleDrawer(event)" aria-haspopup="true" aria-expanded="false" aria-controls="drawer">
+      <span class="tab-pill"><span class="tab-mais-dots" aria-hidden="true">···</span></span>
+      <span class="tab-rot">Mais</span>
+    </button>`;
+  marcarTabAtiva(ativa);
+  updateTreinosBadge();
+}
+// "Mais" fica aceso quando o drawer está aberto OU quando a página atual não tem
+// aba própria (ex.: Rodízio para o gestor) — a pessoa sempre vê onde está.
+function marcarTabAtiva(nome){
+  const aberto=drawerAberto();
+  let algumaAtiva=false;
+  document.querySelectorAll('.tab-item[data-page]').forEach(b=>{
+    const on=!aberto&&b.dataset.page===nome;
+    b.classList.toggle('active',on);
+    if(on){b.setAttribute('aria-current','page');algumaAtiva=true;}else b.removeAttribute('aria-current');
+  });
+  const mais=document.getElementById('tab-mais');
+  if(mais){mais.classList.toggle('active',aberto||!algumaAtiva);mais.setAttribute('aria-expanded',aberto?'true':'false');}
 }
 
 // O drawer começa abaixo da topbar (ver o comentário do CSS: vidro sobre a topbar
@@ -1881,6 +1989,9 @@ function posicionarDrawer(){
 }
 function drawerAberto(){const bg=document.getElementById('drawer-bg');return!!bg&&bg.classList.contains('open');}
 let drawerScrollTop=0;
+// quem abriu o drawer recebe o foco de volta ao fechar (no celular é o "Mais",
+// porque o ☰ fica escondido)
+let drawerAbridor=null;
 function openDrawer(){
   const bg=document.getElementById('drawer-bg'),chip=document.getElementById('tb-menu-chip');
   if(!bg)return;
@@ -1892,6 +2003,7 @@ function openDrawer(){
   if(c)drawerScrollTop=c.scrollTop;
   document.body.classList.add('drawer-open');
   const cls=document.getElementById('drawer-cls');if(cls)cls.focus();
+  marcarTabAtiva(paginaAtiva());
 }
 function closeDrawer(){
   const bg=document.getElementById('drawer-bg'),chip=document.getElementById('tb-menu-chip');
@@ -1901,9 +2013,17 @@ function closeDrawer(){
   document.body.classList.remove('drawer-open');
   const c=document.querySelector('.app-content');
   if(c)c.scrollTop=drawerScrollTop;
-  if(chip)chip.focus();
+  marcarTabAtiva(paginaAtiva());
+  const volta=drawerAbridor&&drawerAbridor.offsetParent!==null?drawerAbridor:chip;
+  drawerAbridor=null;
+  if(volta)volta.focus();
 }
-function toggleDrawer(e){if(e)e.stopPropagation();drawerAberto()?closeDrawer():openDrawer();}
+function toggleDrawer(e){
+  if(e)e.stopPropagation();
+  if(drawerAberto()){closeDrawer();return;}
+  drawerAbridor=e&&e.currentTarget?e.currentTarget:null;
+  openDrawer();
+}
 // ESC fecha (não havia nenhum handler de ESC no app, então não conflita com nada)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawerAberto())closeDrawer();});
 // a topbar muda de altura ao girar a tela ou ao fechar o banner de notificação
@@ -2075,6 +2195,10 @@ function goPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.
   document.querySelectorAll('.drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
   atualizarBreadcrumb(name);
   closeDrawer();
+  marcarTabAtiva(name);
+  // cada aba começa do topo, como no WhatsApp/Instagram (a .app-content é uma só
+  // para todas as páginas e guardaria o scroll da anterior)
+  const ac=document.querySelector('.app-content');if(ac)ac.scrollTop=0;
   if(name==='treinos')loadTreinos();
   if(name==='relatorios')loadRelatorios();
   if(name==='planejamento')loadQuadros();
@@ -2380,6 +2504,11 @@ function updateTreinosBadge(){
   const el=document.getElementById('tb-treinos-badge');
   if(!el)return;
   const n=treinos.filter(t=>t.status==='pendente').length;
+  // mesma contagem na bolinha da aba Treinos (celular)
+  const tb=document.getElementById('tab-treinos-badge');
+  if(tb){tb.hidden=n<=0;tb.textContent=n>99?'99+':String(n);}
+  const tbtn=tb&&tb.closest('.tab-item');
+  if(tbtn)tbtn.setAttribute('aria-label',n>0?`Treinos, ${n} pendente${n===1?'':'s'}`:'Treinos');
   if(n>0){
     el.textContent='📋 '+n;
     el.title=n===1?'1 treino pendente — clique para abrir':n+' treinos pendentes — clique para abrir';

@@ -630,6 +630,11 @@ compartilhada por todos os modais do app.
   se distingue da branca padrão, então "destaque duplo" só existe de fato com o fundo junto.
 
 ## Navegação — menu lateral (drawer), 2026-08-10
+
+> **Atualização 2026-12-11 (branch `feat/barra-abas-celular`, em teste):** no celular (≤640px) voltou
+> uma barra de abas **embaixo**, mas ela NÃO é uma segunda fonte: `renderTabbar()` deriva os itens do
+> `NAV_GRUPOS` (4 primeiros do `BARRA_PRIORIDADE` que o perfil enxerga) e o "Mais" abre este mesmo
+> drawer. O ☰ some no celular. Desktop inalterado. Ver CHANGELOG.
 A barra de abas **não existe mais**. A navegação é um drawer que desliza da esquerda, aberto pelo
 chip escuro no canto superior esquerdo da topbar. **O mesmo componente vale no desktop e no
 mobile** — duas navegações seriam duas fontes de verdade, e toda página nova teria que ser
