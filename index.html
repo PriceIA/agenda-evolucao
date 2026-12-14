@@ -52,9 +52,17 @@
      soma o env(safe-area-inset-bottom) por conta própria). Quem precisa saber
      onde a barra termina (páginas, drawer, toast) lê daqui. */
   --tabbar-h:64px;
+  /* a barra FLUTUA (como a do WhatsApp): fica a --tabbar-gap das bordas. O total
+     reservado no fim da tela = altura + vão + área segura do iPhone. */
+  --tabbar-gap:10px;
+  --tabbar-total:calc(var(--tabbar-h) + var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
 }
 html,body{height:100%;font-family:'Inter',sans-serif;background:var(--off);color:var(--black);overflow:hidden}
-#app{width:100%;height:100vh;position:relative;overflow:hidden}
+/* position:fixed+inset:0 em vez de height:100vh. No iOS o 100vh NÃO acompanha a área
+   visível: no Safari passa por baixo da barra de endereço (a barra de abas ficava
+   escondida) e no app instalado (PWA) fica mais curto que a tela (vão branco embaixo
+   da barra). O fixed usa a área visível real nos dois casos. */
+#app{position:fixed;inset:0;width:100%;overflow:hidden}
 .screen{position:absolute;inset:0;will-change:transform;transition:transform 0.5s cubic-bezier(0.76,0,0.24,1)}
 .screen.hidden-up{transform:translateY(-100%);pointer-events:none}
 .screen.hidden-down{transform:translateY(100%);pointer-events:none}
@@ -86,7 +94,7 @@ html,body{height:100%;font-family:'Inter',sans-serif;background:var(--off);color
 .btn-enter:disabled{opacity:0.6;cursor:not-allowed;transform:none}
 
 /* MAIN APP */
-#screen-app{background:var(--off);display:flex;flex-direction:column}
+#screen-app{background:linear-gradient(var(--white),var(--white)) top/100% env(safe-area-inset-top,0px) no-repeat,var(--off);padding-top:env(safe-area-inset-top,0px);display:flex;flex-direction:column}
 .notif-banner{background:var(--black);color:var(--white);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:500;flex-shrink:0;overflow:hidden;max-height:44px;transition:max-height 0.35s ease,padding 0.35s,opacity 0.3s}
 .notif-banner.hidden{max-height:0;padding-top:0;padding-bottom:0;opacity:0;pointer-events:none}
 .notif-dot{width:7px;height:7px;border-radius:50%;background:var(--orange);margin-right:10px;flex-shrink:0;animation:pulse 2s infinite}
@@ -203,11 +211,14 @@ body.drawer-open .app-content{overflow:hidden}
    brigando com os rótulos. Os ITENS não são vidro: o ativo é branco sólido
    (mesma semântica do .drawer-item.active), os outros não têm fundo. */
 .tabbar{display:none}
-.tab-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;padding:0 2px;border:none;background:none;cursor:pointer;font-family:'Inter',sans-serif;color:rgba(255,255,255,0.8);-webkit-tap-highlight-color:transparent}
-.tab-pill{position:relative;display:flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:15px;font-size:18px;line-height:1;transition:background 0.2s}
-.tab-rot{max-width:100%;font-size:10.5px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,0.35)}
+.tab-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:100%;padding:0 1px;border:none;border-radius:28px;background:transparent;cursor:pointer;font-family:'Inter',sans-serif;color:rgba(255,255,255,0.82);-webkit-tap-highlight-color:transparent;transition:background 0.2s,box-shadow 0.2s}
+.tab-pill{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:28px;font-size:20px;line-height:1}
+.tab-rot{max-width:100%;font-size:10px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,0.4)}
 .tab-item.active{color:var(--white)}
-.tab-item.active .tab-pill{background:var(--white);color:#8a3400}
+/* ATIVO = cápsula de vidro por trás de ícone + nome (o "selecionado" do WhatsApp):
+   branco bem translúcido com contorno e luz no topo — NÃO é branco sólido. Aqui dentro
+   não dá para usar backdrop-filter de novo (a barra já é o vidro), então é só tinta. */
+.tab-item.active{background:rgba(255,255,255,0.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.38),inset 0 1px 0 rgba(255,255,255,0.55)}
 .tab-item.active .tab-rot{font-weight:800}
 /* bolinha de treinos pendentes: mesma cor do .tb-treinos-badge */
 .tab-badge{position:absolute;top:-4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--amber);color:var(--black);font-size:10.5px;font-weight:800;line-height:18px;text-align:center}
@@ -1080,26 +1091,25 @@ body.drawer-open .app-content{overflow:hidden}
   /* ---------- BARRA DE ABAS (celular) ---------- */
   /* o ☰ sai: no celular quem abre o drawer é o "Mais" da barra de baixo */
   .tb-menu-chip{display:none}
-  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:250;
-    height:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px));
-    padding:0 max(6px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(6px,env(safe-area-inset-left,0px));
-    border-top:1px solid rgba(255,255,255,0.4);
-    background:var(--vidro-refl),rgba(43,22,8,0.86);
-    /* do refino fica o reflexo (--vidro-refl, no background) e a linha de luz no
-       topo; o contorno inset dos 4 lados sai porque numa barra colada nas bordas
-       da tela ele desenhava uma "moldura" na lateral esquerda */
-    box-shadow:inset 0 2px 0 rgba(255,255,255,0.35),0 -10px 28px rgba(20,6,2,0.45)}
-  /* o espaço no fim de cada página: sem isso o último cartão fica escondido atrás
-     da barra. Vai na PÁGINA (que tem o gradiente) e não na .app-content, senão
-     sobraria uma faixa cinza-clara embaixo do gradiente. Seletor com #screen-app
-     para vencer os #page-x{padding:...} de cada tela. */
-  #screen-app .app-content>.page{padding-bottom:calc(32px + var(--tabbar-h) + env(safe-area-inset-bottom,0px))}
-  /* o drawer para em cima da barra: o "Mais" continua visível e fecha o menu */
-  .drawer-bg{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px))}
-  /* o aviso curto sobe para não nascer atrás da barra */
-  /* escondido ele fica abaixo da tela: com o bottom mais alto, os 80px originais
-     do translateY não bastavam e um pedaço preto aparecia em cima da barra */
-  .toast{bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%) translateY(calc(var(--tabbar-h) + 140px))}
+  /* PÍLULA FLUTUANTE, solta das bordas (como a do WhatsApp). Os 4 lados com vão: a
+     área segura do iPhone entra só embaixo, somada ao vão. */
+  .tabbar{display:flex;align-items:stretch;gap:2px;position:fixed;z-index:250;
+    left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));
+    bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
+    height:var(--tabbar-h);padding:5px;border-radius:34px;
+    border:1px solid rgba(255,255,255,0.3);
+    /* sem backdrop-filter (navegador antigo): base escura quase sólida, lê bem */
+    background:rgba(43,22,8,0.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 12px 32px rgba(20,6,2,0.5)}
+  /* espaço no fim de cada página: o último cartão nunca fica atrás da barra. Vai na
+     PÁGINA (que tem o gradiente) e não na .app-content, senão sobraria uma faixa
+     clara embaixo do gradiente. #screen-app para vencer os #page-x{padding}. */
+  #screen-app .app-content>.page{padding-bottom:calc(32px + var(--tabbar-total))}
+  /* o menu cobre a tela toda e a barra fica POR CIMA (z 250 > 200): o "Mais" segue
+     visível e fecha o menu. O fim da lista ganha folga para não ficar sob a pílula. */
+  .drawer-bd{padding-bottom:calc(18px + var(--tabbar-total))}
+  /* o aviso curto sobe para não nascer atrás da barra; escondido, fica abaixo da tela */
+  .toast{bottom:calc(var(--tabbar-total) + 8px);transform:translateX(-50%) translateY(calc(var(--tabbar-total) + 140px))}
   /* colunas viram carrossel: uma por vez, encaixando na borda.
      No mobile não há drag — cada cartão usa o menu "⋮" para mudar de lista. */
   .plan-colunas{scroll-snap-type:x mandatory}
@@ -1108,15 +1118,20 @@ body.drawer-open .app-content{overflow:hidden}
   /* as duas datas empilham: lado a lado no modal estreito o campo fica espremido */
   .plan-datas{grid-template-columns:1fr}
 }
-/* vidro da barra de abas — separado e DEPOIS do @media do celular para poder
-   trocar a base. Repete o var(--vidro-refl) junto (regra 3 do refino). Sem
-   backdrop-filter, fica a base escura sólida-ish acima (0.86), que lê bem. */
+/* VIDRO da barra de abas — separado e DEPOIS do @media do celular, para poder trocar a
+   base. Vidro de verdade: pouca tinta (o conteúdo aparece borrado por trás) + blur
+   forte + saturate. Mais forte que o 3px dos cartões, mesma lógica do modal: é camada
+   de cima, fixa, com rótulo pequeno por cima de cartões que rolam. */
+/* telas estreitas (iPhone SE/mini 375px, Androids 360px): "Planejamento" não cabe em
+   10px dentro de 1/5 da pílula e virava "Planejame…" */
+@media(max-width:389px){.tab-rot{font-size:9px;letter-spacing:-0.4px}}
 @media(max-width:640px){
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    .tabbar{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);background:var(--vidro-refl),rgba(43,22,8,0.45)}
+    .tabbar{-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);background:rgba(43,22,8,0.38)}
   }
 }
 </style>
+
 </head>
 <body>
 <div class="conn-error-banner" id="conn-error-banner">
