@@ -15,8 +15,8 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
   em teste na prévia da Vercel, AINDA NÃO EM PRODUÇÃO).** Pedido do Felipe: navegação estilo
   WhatsApp/Instagram no celular. Só ≤640px; o desktop não mudou (continua só o drawer).
   - **Não é uma segunda navegação.** `renderTabbar()` lê o `NAV_GRUPOS` filtrado por perfil e mostra
-    os 4 primeiros na ordem do `BARRA_PRIORIDADE` (agenda, treinos, chamados, planejamento,
-    calendario, rodizio). "Mais" abre o **mesmo drawer** com tudo. Página nova continua entrando só
+    os 4 primeiros na ordem do `BARRA_PRIORIDADE` (agenda, treinos, chamados, rodizio,
+    calendario; Planejamento só no "Mais" por decisão do Felipe em 2026-12-14). "Mais" abre o **mesmo drawer** com tudo. Página nova continua entrando só
     no `NAV_GRUPOS`.
   - No celular o chip ☰ some (quem abre o drawer é o "Mais"); o drawer para em cima da barra.
     "Mais" fica aceso com o drawer aberto ou quando a página atual não tem aba própria.

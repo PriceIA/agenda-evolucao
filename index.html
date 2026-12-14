@@ -1951,10 +1951,11 @@ function renderDrawer(){
 // perfil já enxerga no NAV_GRUPOS e mostra os 4 primeiros nesta ordem de
 // prioridade. O resto continua no drawer, aberto pelo "Mais". Página fora desta
 // lista simplesmente não vai para a barra (fica só no "Mais").
-// Resultado hoje: gestor/recepção = Agenda, Treinos, Chamados, Planejamento;
-// professor = Agenda, Treinos, Planejamento, Calendário;
-// administração = Agenda, Chamados, Calendário, Rodízio.
-const BARRA_PRIORIDADE=['agenda','treinos','chamados','planejamento','calendario','rodizio'];
+// Resultado hoje: gestor/recepção = Agenda, Treinos, Chamados, Rodízio;
+// professor = Agenda, Treinos, Rodízio, Calendário;
+// administração = Agenda, Chamados, Rodízio, Calendário.
+// Planejamento fica só no "Mais" (decisão do Felipe, 2026-12-14: o Rodízio é mais usado).
+const BARRA_PRIORIDADE=['agenda','treinos','chamados','rodizio','calendario'];
 const BARRA_MAX=4;
 function itensBarra(){
   const todos=NAV_GRUPOS.flatMap(g=>g.itens).filter(podeVerNavItem);
