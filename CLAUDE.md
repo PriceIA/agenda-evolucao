@@ -631,10 +631,20 @@ compartilhada por todos os modais do app.
 
 ## Navegação — menu lateral (drawer), 2026-08-10
 
-> **Atualização 2026-12-11 (branch `feat/barra-abas-celular`, em teste):** no celular (≤640px) voltou
-> uma barra de abas **embaixo**, mas ela NÃO é uma segunda fonte: `renderTabbar()` deriva os itens do
-> `NAV_GRUPOS` (4 primeiros do `BARRA_PRIORIDADE` que o perfil enxerga) e o "Mais" abre este mesmo
-> drawer. O ☰ some no celular. Desktop inalterado. Ver CHANGELOG.
+> **⚠️ LAYOUT OFICIAL DO CELULAR (aprovado pelo Pedro no iPhone em 2026-12-17) — NÃO REMOVER.**
+> No celular (≤640px) a navegação é a **barra de abas embaixo** (pílula de vidro): Agenda, Ponto,
+> Rodízio, Treinos + "Mais" (que abre o drawer abaixo). `renderTabbar()` deriva os itens do
+> `NAV_GRUPOS` pela ordem do `BARRA_PRIORIDADE`; o ☰ some no celular. Fazem parte do mesmo pacote:
+> `viewport-fit=cover`, `apple-mobile-web-app-status-bar-style=default`, `theme-color` branco,
+> `env(safe-area-inset-*)`, `#app{position:fixed;inset:0}` e a página ativa crescendo até o fim
+> (`.app-content` em flex). Sem eles volta a faixa branca/preta no iPhone.
+> **Por que este aviso existe:** a barra foi feita na branch `feat/barra-abas-celular` e o Ponto
+> entrou na `main` por outra branch, que não tinha a barra; o app oficial ficou sem ela. Ao começar
+> uma branch nova, partir da `main` atual, e ao mesclar, conferir que nada disto saiu.
+> **Proteção automática:** `scripts/conferir-layout-celular.sh` roda em todo PR
+> (`.github/workflows/layout-celular.yml`) e falha se alguma dessas peças sumir. Mudou de propósito?
+> Atualize o script e este parágrafo juntos.
+> O texto abaixo ("a barra de abas não existe mais") vale para o **desktop**.
 A barra de abas **não existe mais**. A navegação é um drawer que desliza da esquerda, aberto pelo
 chip escuro no canto superior esquerdo da topbar. **O mesmo componente vale no desktop e no
 mobile** — duas navegações seriam duas fontes de verdade, e toda página nova teria que ser

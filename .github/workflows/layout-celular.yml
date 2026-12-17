@@ -1,0 +1,12 @@
+name: Layout do celular
+# Falha o PR se a barra de abas ou os ajustes de tela do iPhone sumirem do index.html.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/conferir-layout-celular.sh index.html
