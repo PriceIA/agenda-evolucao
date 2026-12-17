@@ -776,6 +776,38 @@ refino completo.
 - `manifest.webmanifest` + ícones `icone-180/192/512.png` (iPhone só recebe push com o app na Tela de Início).
 - Produção: `docs/push/PRODUCAO.md` (SQL 00/01/02/99). Teste local: `docs/push/TESTE_LOCAL.md`.
 
+## Ponto eletrônico (branch feat/ponto-eletronico, 2026-12-15, AINDA NÃO EM PRODUÇÃO)
+Pedido do Pedro: funcionário bate o ponto pelo celular com **selfie pela câmera frontal** e só
+**dentro do Wi-Fi da academia** (sem GPS). Gestor vê relatório resumido (quem atrasa, vermelho,
+base para salário) e cadastra escala/salário.
+
+- **Telas:** "Ponto" (`#page-ponto`, todos os perfis, sem `perfis` no `NAV_GRUPOS`) e
+  "Ponto — gestão" (`#page-ponto-gestao`, `perfis:['gestor']`). Mesma pele de vidro de
+  Treinos/Chamados via a classe `.pt-page`; status reusam os 3 estilos de sempre (vidro contornado
+  = ok, amarelo do `.pr-media` = atraso leve, vermelho do `.cfg-danger` = atraso grande/falta).
+- **Banco (`docs/ponto/01_ponto.sql`):** `ponto_redes`, `ponto_escalas` (uma linha por pessoa e
+  dia da semana), `ponto_salarios`, `ponto_registros` + bucket privado `ponto-fotos`
+  (`<equipe_id>/<data>/<uuid>.jpg`, JPEG ≤ 1 MB).
+- **RLS — abordagem declarada:** habilitado nas 4; policies chamam `ponto_meu_id()` e
+  `ponto_eh_gestor()` (security definer, `search_path=''`), **não** as funções do Planejamento,
+  para não depender da assinatura delas. Funcionário lê só as próprias batidas/escala; salário e
+  redes só gestor. `anon` sem nada; ninguém com `TRUNCATE`.
+- **Batida não é INSERT.** `ponto_registros` só tem grant de SELECT. Quem grava é
+  `ponto_bater(p_tipo, p_foto_path)`: horário `now()` do servidor, IP de `cf-connecting-ip`
+  (ou o ÚLTIMO do `x-forwarded-for` — o primeiro é forjável) comparado com `ponto_redes`
+  (IPv4 /32, IPv6 /64), selfie obrigatória na pasta da pessoa e enviada há < 10 min, e 1 minuto
+  entre batidas. Erros com prefixo fixo (`FORA_DA_REDE:<ip>`, `SEM_FOTO`, `MUITO_RAPIDO`) que o
+  `traduzErroPonto()` transforma em texto. Justificar (`ponto_justificar`, dono, 7 dias) e abonar
+  (`ponto_abonar`, gestor) também são funções; **nada apaga nem muda horário de batida**.
+- **Regras do relatório (no JS, `calcPessoaPonto()`):** atraso só conta acima da tolerância da
+  escala (padrão 5 min) e, passando, conta inteiro (CLT art. 58 §1º); abonado não conta; falta =
+  dia de escala já passado sem batida; desconto estimado = (min de atraso + saída antecipada +
+  intervalo excedido + jornada das faltas) × salário ÷ horas_mes. É estimativa para o contador.
+- **Câmera:** `getUserMedia({facingMode:'user'})` com prévia espelhada; se falhar, cai no
+  `<input capture="user">`. A rede é conferida **antes** da foto (`ponto_minha_rede`).
+- **Pendências:** limpeza automática das fotos antigas (~90 dias, exige Edge Function); teste com
+  Supabase real e celular físico/iPhone; se virar ponto oficial, Portaria 671/2021.
+
 ## Pendências (backlog)
 - **⚠️ Aba Ajuda subiu sem teste em celular físico (09/09/2026).** Decisão do Felipe: validar em
   produção pelo PC. **O teste de desktop não cobre o risco desta tela** — `window.open` é sempre

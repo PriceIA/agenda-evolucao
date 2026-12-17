@@ -821,6 +821,101 @@ body.drawer-open .app-content{overflow:hidden}
 #page-chamados .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
 @media(max-width:640px){#page-chamados{margin:-16px -14px;padding:18px 14px 32px}.and-form{flex-direction:column}.and-form .chamado-acao{width:100%}}
 
+/* PONTO — liquid glass (mesma base de Treinos/Chamados; nenhum valor de vidro novo).
+   Duas telas com a mesma pele (.pt-page): "Ponto" (todos batem) e "Ponto — gestão"
+   (só gestor). Cores de status reusam os TRÊS estilos já existentes, com a mesma
+   semântica do resto do app: VIDRO CONTORNADO = em ordem, AMARELO (#ffd68a, o mesmo
+   do .pr-media) = atraso leve, VERMELHO TRANSLÚCIDO (os 3 valores do .cfg-danger) =
+   atraso grande/falta. Pessoa no vermelho leva borda E fundo (destaque duplo, mesma
+   razão registrada no Planejamento). */
+.pt-page{margin:-22px -24px;padding:24px;min-height:calc(100vh - 56px);background:radial-gradient(420px 300px at 88% 0%,rgba(255,255,255,0.16),transparent 70%),radial-gradient(130% 100% at 18% 0%,#ffb066 0%,#ff7a1a 26%,#b8410a 52%,#2b1608 78%,#000 100%)}
+.pt-page .pt-kicker{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.75);margin-bottom:6px;text-shadow:0 1px 4px rgba(0,0,0,0.25)}
+.pt-page .sec-title{font-size:22px;font-weight:500;color:var(--white);text-shadow:0 1px 6px rgba(0,0,0,0.3)}
+.pt-grid{display:flex;flex-direction:column;gap:8px}
+.pt-card{border-radius:16px;padding:14px 16px;position:relative;overflow:hidden;animation:cardIn 0.32s ease both;color:var(--white)}
+.pt-page .pt-card{background:var(--vidro-refl),rgba(43,22,8,0.62);border:1px solid rgba(255,255,255,0.4);box-shadow:var(--vidro-borda),var(--vidro-sombra)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  /* repete o var(--vidro-refl) junto da cor de base, senão o reflexo some calado */
+  .pt-page .pt-card{-webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);background:var(--vidro-refl),rgba(255,255,255,0.12)}
+  .pt-page .pt-card.pt-vermelho{background:var(--vidro-refl),rgba(180,30,20,0.18)}
+}
+.pt-page .pt-card.pt-vermelho{border:1.5px solid rgba(255,90,70,0.7);background:var(--vidro-refl),rgba(180,30,20,0.18)}
+.pt-ttl{font-size:14px;font-weight:700;letter-spacing:-0.2px}
+.pt-meta{font-size:11.5px;margin-top:3px;color:rgba(255,255,255,0.7);line-height:1.45}
+.pt-relogio{text-align:center;padding:6px 0 2px}
+.pt-relogio-n{font-size:54px;font-weight:900;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+.pt-tipos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.pt-page .pt-tipos .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
+.pt-page .pt-tipos .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+.pt-bater{display:block;width:100%;padding:15px;border:none;border-radius:12px;background:var(--white);color:#8a3400;font-family:'Inter',sans-serif;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.25);transition:all 0.15s}
+.pt-bater:hover:not(:disabled){background:#ffe9d6}
+.pt-bater:disabled{opacity:0.6;cursor:not-allowed}
+.pt-marcas{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pt-marca{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.25)}
+.pt-marca b{font-variant-numeric:tabular-nums}
+.pt-marca .pt-nome{flex:1;min-width:0}
+.pt-badge{font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:0.4px;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.pt-badge.ok{background:rgba(255,255,255,0.12);color:var(--white);border:1px solid rgba(255,255,255,0.4)}
+.pt-badge.alerta{background:rgba(255,214,138,0.16);border:1.5px solid rgba(255,214,138,0.7);color:#ffd68a}
+.pt-badge.ruim{background:rgba(180,30,20,0.18);border:1.5px solid rgba(255,90,70,0.7);color:#ffb4ab}
+.pt-badge.neutro{background:var(--white);color:#8a3400}
+.pt-acao{padding:6px 12px;border-radius:8px;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;border:none;background:var(--white);color:#8a3400;box-shadow:0 2px 8px rgba(0,0,0,0.2);transition:all 0.15s}
+.pt-acao:hover:not(:disabled){background:#ffe9d6}
+.pt-acao:disabled{opacity:0.6;cursor:not-allowed}
+.pt-acao.pt-acao-sec{background:rgba(255,255,255,0.10);color:var(--white);border:1px solid rgba(255,255,255,0.5);box-shadow:none}
+.pt-acao.pt-acao-sec:hover:not(:disabled){background:rgba(255,255,255,0.2)}
+.pt-page .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
+.pt-page .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
+.pt-page .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+.pt-page .empty,.pt-page .loading-state{color:rgba(255,255,255,0.75)}
+.pt-page .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
+/* aviso que pede atenção: branco sólido (mesma lógica do .rel-aviso) */
+.pt-aviso{border-radius:12px;padding:10px 14px;font-size:12px;font-weight:600;line-height:1.45;background:var(--white);color:#8a3400}
+/* gestão */
+.pt-resumo{font-size:17px;font-weight:700;letter-spacing:-0.3px;line-height:1.3}
+.pt-totais{display:flex;gap:28px;flex-wrap:wrap}
+.pt-total-n{font-size:26px;font-weight:900;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.pt-total-n.ruim{color:#ffb4ab}
+.pt-total-l{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;margin-top:4px;color:rgba(255,255,255,0.7)}
+.pt-pessoa{display:grid;grid-template-columns:34px minmax(0,1.2fr) minmax(0,1.4fr) auto;gap:12px;align-items:center;cursor:pointer}
+.pt-avatar{width:34px;height:34px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.45);color:var(--white)}
+.pt-barra{height:8px;border-radius:4px;background:rgba(255,255,255,0.15);overflow:hidden}
+.pt-barra span{display:block;height:100%;border-radius:4px;background:var(--white)}
+.pt-barra span.alerta{background:#ffd68a}.pt-barra span.ruim{background:#ff5a46}
+.pt-pct{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;min-width:3em}
+.pt-det{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.14);display:flex;flex-direction:column;gap:12px;cursor:default}
+.pt-dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+.pt-dia{border-radius:10px;padding:6px 4px;text-align:center;font-size:10px;line-height:1.25;cursor:pointer;font-family:'Inter',sans-serif;color:var(--white);background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.25)}
+.pt-dia b{display:block;font-size:12.5px;font-variant-numeric:tabular-nums}
+/* texto BRANCO nos dias com problema: o tom claro do badge some sobre o laranja vivo
+   do topo da tela; quem carrega o significado é a borda + o fundo (destaque duplo) */
+.pt-dia.alerta{border:1.5px solid rgba(255,214,138,0.7);background:rgba(255,214,138,0.16)}
+.pt-dia.ruim{border:1.5px solid rgba(255,90,70,0.7);background:rgba(180,30,20,0.18)}
+.pt-dia.sel{outline:2px solid var(--white);outline-offset:1px}
+.pt-folha{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.pt-folha div{border-radius:10px;padding:9px 11px;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.25)}
+.pt-folha small{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.7)}
+.pt-folha b{font-size:15px;font-variant-numeric:tabular-nums}
+.pt-folha .ruim b{color:#ffb4ab}
+.pt-reg{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:10px;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.25)}
+.pt-foto{width:56px;height:56px;border-radius:10px;object-fit:cover;background:rgba(255,255,255,0.12);display:block}
+.pt-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-linha .pt-ttl{flex:1;min-width:0}
+/* modal da câmera: branco, padrão dos demais modais; o visor é a única parte escura */
+.pt-visor{position:relative;aspect-ratio:3/4;max-height:56vh;margin:0 auto 12px;background:#1a0f08;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pt-visor video,.pt-visor img{width:100%;height:100%;object-fit:cover}
+.pt-visor video{transform:scaleX(-1)}
+.pt-visor .pt-oval{position:absolute;inset:12% 18% 22%;border:3px dashed rgba(255,255,255,0.8);border-radius:50%;pointer-events:none}
+.pt-escala-linha{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1fr) 58px;gap:6px;align-items:center;margin-bottom:6px;font-size:12.5px}
+.pt-escala-linha .finput{margin-bottom:0;padding:8px 6px;min-width:0}
+@media(max-width:640px){
+  .pt-page{margin:-16px -14px;padding:18px 14px 32px}
+  .pt-pessoa{grid-template-columns:34px minmax(0,1fr) auto}
+  .pt-pessoa .pt-barra-wrap{grid-column:1/-1}
+  .pt-pessoa .pt-pct{grid-row:1;grid-column:3}
+  .pt-totais{gap:18px}
+}
+
 /* AJUDA — liquid glass (mesma base de Treinos/Chamados; nenhum valor de vidro
    novo). Tela SOMENTE LEITURA: sem upload, edição ou exclusão pela interface. O
    badge de categoria usa a MESMA estrutura vidro-contornado neutra do
@@ -1267,6 +1362,26 @@ body.drawer-open .app-content{overflow:hidden}
         <div class="ajuda-grid" id="ajuda-container"></div>
       </div>
 
+      <!-- PONTO — todos os perfis batem o próprio ponto. Selfie + Wi-Fi da academia;
+           o horário gravado é o do SERVIDOR (função ponto_bater), não o do celular. -->
+      <div class="page pt-page" id="page-ponto">
+        <div class="sec-head">
+          <div><div class="pt-kicker">Registro de horário</div><div class="sec-title">Ponto</div></div>
+        </div>
+        <div class="pt-grid" id="ponto-container"></div>
+      </div>
+
+      <!-- PONTO — GESTÃO (só gestor): relatório, escalas/salários e redes. Salário mora na
+           ponto_salarios, que o RLS só entrega ao gestor. -->
+      <div class="page pt-page" id="page-ponto-gestao">
+        <div class="sec-head">
+          <div><div class="pt-kicker">Pontualidade e folha</div><div class="sec-title">Ponto — gestão</div></div>
+        </div>
+        <div class="filter-chips" id="ptg-abas" role="group" aria-label="Seção"></div>
+        <div class="filter-chips" id="ptg-periodo" role="group" aria-label="Período"></div>
+        <div class="pt-grid" id="ptg-container"></div>
+      </div>
+
       <!-- CONFIG -->
       <div class="page" id="page-config">
         <div class="sec-head"><div class="sec-title">Configurações</div></div>
@@ -1469,6 +1584,57 @@ body.drawer-open .app-content{overflow:hidden}
           <div class="cfg-note" id="chamado-prazo-previsto" style="margin-bottom:0"></div>
         </div>
         <div class="modal-ft"><button class="btn-cancel" onclick="closeChamadoModal()">Cancelar</button><button class="btn-save" id="btn-save-chamado" onclick="saveChamado()">Abrir chamado</button></div>
+      </div>
+    </div>
+
+    <!-- PONTO: câmera. getUserMedia com a câmera FRONTAL; se o aparelho negar, cai no
+         <input capture="user">, que no celular abre a câmera direto. -->
+    <div class="modal-bg" id="ponto-cam-modal" onclick="if(event.target===this)fecharCameraPonto()">
+      <div class="modal-box" style="width:420px">
+        <div class="modal-hd"><div class="modal-ttl" id="ponto-cam-ttl">Selfie</div><button class="modal-cls" onclick="fecharCameraPonto()" aria-label="Fechar">✕</button></div>
+        <div class="modal-bd">
+          <div class="form-msg" id="ponto-cam-msg" role="alert"></div>
+          <div class="pt-visor" id="ponto-visor"></div>
+          <input type="file" id="ponto-cam-arquivo" accept="image/*" capture="user" style="display:none" onchange="fotoPontoDoArquivo(this)">
+          <div class="cfg-note" id="ponto-cam-nota" style="margin-bottom:0">A foto vai só para a gestão conferir. Não é feito reconhecimento facial.</div>
+        </div>
+        <div class="modal-ft" id="ponto-cam-ft"></div>
+      </div>
+    </div>
+
+    <!-- PONTO: justificar (funcionário) / abonar (gestor) -->
+    <div class="modal-bg" id="ponto-just-modal" onclick="if(event.target===this)fecharJustPonto()">
+      <div class="modal-box" style="width:400px">
+        <div class="modal-hd"><div class="modal-ttl" id="ponto-just-ttl">Justificar</div><button class="modal-cls" onclick="fecharJustPonto()" aria-label="Fechar">✕</button></div>
+        <div class="modal-bd">
+          <div class="form-msg" id="ponto-just-msg" role="alert"></div>
+          <div class="cfg-note" id="ponto-just-nota"></div>
+          <label class="flabel" for="ponto-just-texto" id="ponto-just-lbl">Motivo</label>
+          <textarea class="finput" id="ponto-just-texto" rows="3" maxlength="500" style="resize:vertical"></textarea>
+          <label id="ponto-abonar-wrap" style="display:none;align-items:center;gap:8px;font-size:13px;font-weight:600"><input type="checkbox" id="ponto-abonar-chk"> Abonar (não conta como atraso nem desconto)</label>
+        </div>
+        <div class="modal-ft"><button class="btn-cancel" onclick="fecharJustPonto()">Cancelar</button><button class="btn-save" id="btn-save-just" onclick="salvarJustPonto()">Salvar</button></div>
+      </div>
+    </div>
+
+    <!-- PONTO — GESTÃO: escala por dia da semana + salário de uma pessoa -->
+    <div class="modal-bg" id="ponto-escala-modal" onclick="if(event.target===this)fecharEscalaPonto()">
+      <div class="modal-box" style="width:460px">
+        <div class="modal-hd"><div class="modal-ttl" id="ponto-escala-ttl">Escala</div><button class="modal-cls" onclick="fecharEscalaPonto()" aria-label="Fechar">✕</button></div>
+        <div class="modal-bd">
+          <div class="form-msg" id="ponto-escala-msg" role="alert"></div>
+          <div class="cfg-note">Marque os dias de trabalho. Intervalo em minutos (0 = sem intervalo).</div>
+          <div class="pt-escala-linha" style="font-size:10px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:var(--g4)"><span>Dia</span><span>Entrada</span><span>Saída</span><span>Intervalo</span></div>
+          <div id="ponto-escala-dias"></div>
+          <button class="btn-cancel" type="button" style="margin:4px 0 14px" onclick="copiarEscalaSegunda()">Copiar a segunda para os outros dias marcados</button>
+          <label class="flabel" for="ponto-tolerancia">Tolerância por batida (minutos)</label>
+          <input class="finput" id="ponto-tolerancia" type="number" min="0" max="30" value="5">
+          <label class="flabel" for="ponto-salario">Salário mensal (R$) — só o gestor vê</label>
+          <input class="finput" id="ponto-salario" type="number" min="0" step="0.01" placeholder="Ex: 2800">
+          <label class="flabel" for="ponto-horas-mes">Horas por mês (divisor do valor da hora)</label>
+          <input class="finput" id="ponto-horas-mes" type="number" min="1" max="300" value="220" style="margin-bottom:0">
+        </div>
+        <div class="modal-ft"><button class="btn-cancel" onclick="fecharEscalaPonto()">Cancelar</button><button class="btn-save" id="btn-save-escala" onclick="salvarEscalaPonto()">Salvar</button></div>
       </div>
     </div>
 
@@ -1836,9 +2002,15 @@ const NAV_GRUPOS=[
     // Sem `perfis`: os 4 perfis veem, `administracao` inclusive. Diferente de
     // Treinos/Planejamento, aqui o RLS entrega as mesmas linhas para todo mundo —
     // não há tela vazia a esconder.
-    {pagina:'ajuda',rotulo:'Ajuda',icone:'❓'}]},
+    {pagina:'ajuda',rotulo:'Ajuda',icone:'❓'},
+    // Ponto: sem `perfis` — todo mundo da equipe bate o próprio ponto. O RLS só
+    // entrega a cada um as próprias batidas, então ninguém cai numa tela vazia.
+    {pagina:'ponto',rotulo:'Ponto',icone:'⏱️'}]},
   {titulo:'Gestão',itens:[
     {pagina:'relatorios',rotulo:'Relatórios',icone:'📊',perfis:['gestor']},
+    // Relatório de pontualidade, escalas, SALÁRIOS e redes. Quem garante que só o
+    // gestor lê é o RLS (ponto_eh_gestor()); o `perfis` só esconde o item.
+    {pagina:'ponto-gestao',rotulo:'Ponto — gestão',icone:'🕒',perfis:['gestor']},
     {pagina:'config',rotulo:'Config.',icone:'⚙️',perfis:['gestor']}]},
 ];
 function podeVerNavItem(it){return !it.perfis||it.perfis.includes(currentRole);}
@@ -2064,6 +2236,10 @@ async function logout(){
   // idem para os Chamados: nada do usuário anterior fica em memória nem no DOM
   chamados=[];chamadoAndamentos=[];chamadoExpandido=null;chamadoCancelando=null;
   document.getElementById('chamados-container').innerHTML='';
+  // idem para o Ponto: batidas, salários e fotos do usuário anterior saem da memória
+  clearInterval(pontoRelogio);fecharCameraPonto();pontoMeus=[];pontoMinhaEscala=[];pontoTipo=null;
+  Object.assign(ptg,{aba:'relatorio',periodo:'mes',registros:[],escalas:[],salarios:[],redes:[],aberto:null,diaAberto:null,fotos:{}});
+  document.getElementById('ponto-container').innerHTML='';document.getElementById('ptg-container').innerHTML='';
   updateTreinosBadge();
   document.getElementById('tb-user').textContent='';
   document.getElementById('login-user').value='';document.getElementById('login-pass').value='';
@@ -2079,7 +2255,9 @@ function goPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.
   if(name==='relatorios')loadRelatorios();
   if(name==='planejamento')loadQuadros();
   if(name==='chamados')loadChamados();
-  if(name==='ajuda')loadAjuda();}
+  if(name==='ajuda')loadAjuda();
+  if(name==='ponto')loadPonto();
+  if(name==='ponto-gestao')loadPontoGestao();}
 function goPageDirect(name){goPage(name);}
 
 function showNotif(){
@@ -4621,6 +4799,559 @@ function exportCSV(){
 // ADD COLUMN data_inicio to rodizios if not exists (run once)
 async function ensureRodoColumns(){
   // This is handled via SQL migration already
+}
+
+
+// ===================== PONTO ELETRÔNICO =====================
+// Banco: docs/ponto/01_ponto.sql. TUDO aqui usa sbClient (autenticado): as tabelas
+// ponto_* só dão grant ao role `authenticated`. A batida NÃO é um insert: é a função
+// ponto_bater(), que grava com o relógio do servidor, confere o IP contra as redes
+// cadastradas e exige a selfie já enviada. O JS não decide nada de segurança.
+const PONTO_TIPOS={entrada:'Entrada',saida_intervalo:'Saída p/ intervalo',volta_intervalo:'Volta do intervalo',saida:'Saída'};
+const PONTO_ORDEM=['entrada','saida_intervalo','volta_intervalo','saida'];
+const DIAS_SEMANA=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+let pontoMeus=[],pontoMinhaEscala=[],pontoTipo=null,pontoRelogio=null;
+let pontoStream=null,pontoFotoBlob=null,pontoFotoUrl=null,pontoRedeOk=null;
+
+const minDoDia=ts=>{const d=new Date(ts);return d.getHours()*60+d.getMinutes();};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m)%60).padStart(2,'0');
+const timeToMin=t=>{if(!t)return null;const[h,m]=t.split(':');return(+h)*60+(+m);};
+const diaDe=ts=>dateToStr(new Date(ts));
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+function traduzErroPonto(error){
+  const m=((error&&error.message)||'')+' '+((error&&error.code)||'');
+  if(/FORA_DA_REDE:([^\s]+)/.test(m)){const ip=m.match(/FORA_DA_REDE:([^\s]+)/)[1];return'Você não está no Wi-Fi da academia. Conecte no Wi-Fi (e desligue os dados móveis) e tente de novo. Seu IP agora: '+ip;}
+  if(/SEM_FOTO/.test(m))return'A selfie não chegou. Tire a foto de novo.';
+  if(/MUITO_RAPIDO/.test(m))return'Você acabou de registrar. Espere um minuto antes da próxima batida.';
+  if(/row-level security|42501|permission denied/i.test(m))return(error&&error.message&&!/permission denied|row-level/i.test(error.message))?error.message:'Você não tem permissão para esta ação.';
+  if(/check constraint/i.test(m))return'Algum valor está fora do permitido. Confira os campos.';
+  if(/Failed to fetch|NetworkError/i.test(m))return'Sem conexão. Verifique a internet e tente de novo.';
+  return(error&&error.message)||'Não foi possível concluir. Tente de novo.';
+}
+
+// ---------- tela do funcionário ----------
+async function loadPonto(){
+  const c=document.getElementById('ponto-container');
+  if(!sbClient){c.innerHTML='<div class="empty">O componente de login não carregou. Recarregue a página.</div>';return;}
+  if(!currentEquipeId){c.innerHTML='<div class="empty">Sua conta não está vinculada à equipe — avise o gestor.</div>';return;}
+  c.innerHTML='<div class="loading-state"><div class="spinner"></div> Carregando...</div>';
+  const desde=new Date();desde.setDate(desde.getDate()-31);desde.setHours(0,0,0,0);
+  const[r1,r2]=await Promise.all([
+    sbClient.from('ponto_registros').select('id,tipo,registrado_em,justificativa,abonado,obs_gestor').eq('equipe_id',currentEquipeId).gte('registrado_em',desde.toISOString()).order('registrado_em',{ascending:true}),
+    sbClient.from('ponto_escalas').select('dia_semana,entrada,saida,intervalo_min,tolerancia_min').eq('equipe_id',currentEquipeId)
+  ]);
+  if(r1.error||r2.error){
+    console.error('Erro ao carregar ponto:',r1.error||r2.error);
+    c.innerHTML='<div class="empty">Não foi possível carregar o ponto. Tente recarregar a página em alguns instantes.</div>';
+    showConnError();return;
+  }
+  pontoMeus=r1.data||[];pontoMinhaEscala=r2.data||[];pontoTipo=null;
+  renderPonto();
+}
+
+// Próxima batida sugerida: segue a ordem do dia; sem intervalo na escala, pula as duas do meio.
+function proximoTipoPonto(deHoje,esc){
+  const ordem=(esc&&esc.intervalo_min===0)?['entrada','saida']:PONTO_ORDEM;
+  const ult=deHoje.length?deHoje[deHoje.length-1].tipo:null;
+  if(!ult)return'entrada';
+  const i=ordem.indexOf(ult);
+  return i>=0&&i<ordem.length-1?ordem[i+1]:'entrada';
+}
+
+// Status de UMA batida contra a escala do dia (só entrada e volta contam atraso; saída conta antecipação)
+function statusBatida(reg,esc,regsDia){
+  if(!esc)return{t:'Registrado',c:'ok'};
+  if(reg.abonado)return{t:'Abonado',c:'ok'};
+  const tol=esc.tolerancia_min??5, m=minDoDia(reg.registrado_em);
+  if(reg.tipo==='entrada'){
+    const d=m-timeToMin(esc.entrada);
+    if(d<=tol)return{t:d<=0?'No horário':'Na tolerância',c:'ok'};
+    return{t:'Atraso '+d+' min',c:d<=15?'alerta':'ruim',d};
+  }
+  if(reg.tipo==='saida'){
+    const d=timeToMin(esc.saida)-m;
+    if(d>tol)return{t:'Saiu '+d+' min antes',c:d<=15?'alerta':'ruim',d};
+    return{t:'Registrado',c:'ok'};
+  }
+  if(reg.tipo==='volta_intervalo'&&esc.intervalo_min>0){
+    const ida=[...regsDia].reverse().find(r=>r.tipo==='saida_intervalo'&&r.registrado_em<reg.registrado_em);
+    if(ida){const d=(m-minDoDia(ida.registrado_em))-esc.intervalo_min;if(d>tol)return{t:'Intervalo +'+d+' min',c:d<=15?'alerta':'ruim',d};}
+  }
+  return{t:'Registrado',c:'ok'};
+}
+
+function renderPonto(){
+  const c=document.getElementById('ponto-container');
+  const hoje=dateToStr(new Date());
+  const escH=pontoMinhaEscala.find(e=>e.dia_semana===new Date().getDay());
+  const deHoje=pontoMeus.filter(r=>diaDe(r.registrado_em)===hoje);
+  if(!pontoTipo)pontoTipo=proximoTipoPonto(deHoje,escH);
+  const escTxt=escH?`Hoje: ${escH.entrada.slice(0,5)} às ${escH.saida.slice(0,5)}${escH.intervalo_min?` · intervalo de ${escH.intervalo_min} min`:''}`:'Sem escala cadastrada para hoje.';
+  let h=`<div class="pt-card">
+    <div class="pt-relogio"><div class="pt-relogio-n" id="ponto-relogio">${hhmm(minDoDia(Date.now()))}</div>
+    <div class="pt-meta">${esc(escTxt)}</div></div>
+    <div class="pt-tipos" role="group" aria-label="Tipo de batida">${PONTO_ORDEM.map(t=>`<button type="button" class="chip${t===pontoTipo?' on':''}" onclick="escolherTipoPonto('${t}')">${PONTO_TIPOS[t]}</button>`).join('')}</div>
+    <button class="pt-bater" onclick="abrirCameraPonto()">📸 Registrar ${esc(PONTO_TIPOS[pontoTipo].toLowerCase())}</button>
+    <div class="pt-meta" style="text-align:center;margin-top:8px">Precisa estar no Wi-Fi da academia. O horário gravado é o do servidor.</div>
+    ${deHoje.length?`<div class="pt-marcas">${deHoje.map(r=>{const s=statusBatida(r,escH,deHoje);return`<div class="pt-marca"><span class="pt-nome">${esc(PONTO_TIPOS[r.tipo])}</span><b>${hhmm(minDoDia(r.registrado_em))}</b><span class="pt-badge ${s.c}">${esc(s.t)}</span></div>`;}).join('')}</div>`:''}
+  </div>`;
+  // histórico: dias anteriores, mais recente primeiro
+  const dias=[...new Set(pontoMeus.map(r=>diaDe(r.registrado_em)))].filter(d=>d!==hoje).sort().reverse();
+  if(dias.length){
+    h+=`<div class="pt-kicker" style="margin-top:10px">Últimos dias</div>`;
+    h+=dias.map(d=>{
+      const regs=pontoMeus.filter(r=>diaDe(r.registrado_em)===d);
+      const e=pontoMinhaEscala.find(x=>x.dia_semana===new Date(d+'T12:00').getDay());
+      return`<div class="pt-card"><div class="pt-ttl">${esc(new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'short'}))}</div>
+        <div class="pt-marcas">${regs.map(r=>{const s=statusBatida(r,e,regs);
+          const podeJust=Date.now()-new Date(r.registrado_em).getTime()<7*86400000;
+          return`<div class="pt-marca"><span class="pt-nome">${esc(PONTO_TIPOS[r.tipo])}${r.justificativa?`<div class="pt-meta">“${esc(r.justificativa)}”</div>`:''}${r.obs_gestor?`<div class="pt-meta">Gestão: ${esc(r.obs_gestor)}</div>`:''}</span><b>${hhmm(minDoDia(r.registrado_em))}</b><span class="pt-badge ${s.c}">${esc(s.t)}</span>${s.c!=='ok'&&podeJust?`<button class="pt-acao pt-acao-sec" onclick="abrirJustPonto('${r.id}',false)">${r.justificativa?'Editar':'Justificar'}</button>`:''}</div>`;}).join('')}</div></div>`;
+    }).join('');
+  }
+  c.innerHTML=h;
+  clearInterval(pontoRelogio);
+  pontoRelogio=setInterval(()=>{const el=document.getElementById('ponto-relogio');if(!el){clearInterval(pontoRelogio);return;}el.textContent=hhmm(minDoDia(Date.now()));},5000);
+}
+function escolherTipoPonto(t){if(PONTO_TIPOS[t]){pontoTipo=t;renderPonto();}}
+
+// ---------- câmera ----------
+function rodapeCamera(html){document.getElementById('ponto-cam-ft').innerHTML=html;}
+async function abrirCameraPonto(){
+  if(!sbClient||!currentEquipeId){toast('❌ Sua conta não está vinculada à equipe — avise o gestor.',4000);return;}
+  pontoFotoBlob=null;limparMsg('ponto-cam-msg');
+  document.getElementById('ponto-cam-ttl').textContent='Selfie — '+PONTO_TIPOS[pontoTipo];
+  document.getElementById('ponto-cam-modal').classList.add('open');
+  const visor=document.getElementById('ponto-visor');
+  visor.innerHTML='<div class="loading-state" style="color:#fff"><div class="spinner"></div> Conferindo a rede...</div>';
+  rodapeCamera('<button class="btn-cancel" onclick="fecharCameraPonto()">Cancelar</button>');
+  // Confere a rede ANTES da foto: poupa a pessoa de tirar selfie para nada.
+  const{data,error}=await sbClient.rpc('ponto_minha_rede');
+  if(error){console.error('ponto_minha_rede:',error);mostrarMsg('ponto-cam-msg',traduzErroPonto(error),false);visor.innerHTML='';return;}
+  if(!data||!data.cadastrada){
+    mostrarMsg('ponto-cam-msg','Você não está no Wi-Fi da academia. Conecte no Wi-Fi (e desligue os dados móveis) e tente de novo.'+(data&&data.ip?' Seu IP agora: '+data.ip:''),false);
+    visor.innerHTML='';
+    rodapeCamera('<button class="btn-cancel" onclick="fecharCameraPonto()">Cancelar</button><button class="btn-save" onclick="abrirCameraPonto()">Tentar de novo</button>');
+    return;
+  }
+  await ligarCameraPonto();
+}
+async function ligarCameraPonto(){
+  const visor=document.getElementById('ponto-visor');
+  pararCameraPonto();
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('sem getUserMedia');
+    pontoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false});
+    visor.innerHTML='<video id="ponto-video" autoplay playsinline muted></video><span class="pt-oval"></span>';
+    const v=document.getElementById('ponto-video');v.srcObject=pontoStream;
+    rodapeCamera('<button class="btn-cancel" onclick="fecharCameraPonto()">Cancelar</button><button class="btn-save" onclick="tirarFotoPonto()">Tirar foto</button>');
+  }catch(err){
+    // Sem câmera ao vivo (permissão negada, navegador antigo): o input com capture abre a câmera do celular.
+    console.warn('Câmera ao vivo indisponível, usando o seletor:',err);
+    visor.innerHTML='<span class="pt-oval"></span>';
+    rodapeCamera('<button class="btn-cancel" onclick="fecharCameraPonto()">Cancelar</button><button class="btn-save" onclick="document.getElementById(\'ponto-cam-arquivo\').click()">Abrir câmera</button>');
+  }
+}
+function pararCameraPonto(){if(pontoStream){pontoStream.getTracks().forEach(t=>t.stop());pontoStream=null;}}
+function fecharCameraPonto(){
+  pararCameraPonto();
+  if(pontoFotoUrl){URL.revokeObjectURL(pontoFotoUrl);pontoFotoUrl=null;}
+  pontoFotoBlob=null;document.getElementById('ponto-cam-arquivo').value='';
+  document.getElementById('ponto-visor').innerHTML='';
+  document.getElementById('ponto-cam-modal').classList.remove('open');
+}
+// Reduz para no máximo 720px e JPEG 0,75: cabe folgado no limite de 1 MB do bucket.
+function fotoParaBlob(fonte,w,h,espelhar){
+  const k=Math.min(1,720/Math.max(w,h));
+  const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const ctx=cv.getContext('2d');
+  if(espelhar){ctx.translate(cv.width,0);ctx.scale(-1,1);}
+  ctx.drawImage(fonte,0,0,cv.width,cv.height);
+  return new Promise(r=>cv.toBlob(r,'image/jpeg',0.75));
+}
+async function tirarFotoPonto(){
+  const v=document.getElementById('ponto-video');
+  if(!v||!v.videoWidth){mostrarMsg('ponto-cam-msg','A câmera ainda está abrindo. Tente de novo em um segundo.',false);return;}
+  pontoFotoBlob=await fotoParaBlob(v,v.videoWidth,v.videoHeight,true);
+  pararCameraPonto();mostrarPreviaPonto();
+}
+async function fotoPontoDoArquivo(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  try{
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f);});
+    pontoFotoBlob=await fotoParaBlob(img,img.naturalWidth,img.naturalHeight,false);
+    URL.revokeObjectURL(img.src);mostrarPreviaPonto();
+  }catch(e){console.error('Foto inválida:',e);mostrarMsg('ponto-cam-msg','Não deu para ler essa foto. Tente de novo.',false);}
+}
+function mostrarPreviaPonto(){
+  if(!pontoFotoBlob){mostrarMsg('ponto-cam-msg','Não foi possível gerar a foto. Tente de novo.',false);return;}
+  if(pontoFotoUrl)URL.revokeObjectURL(pontoFotoUrl);
+  pontoFotoUrl=URL.createObjectURL(pontoFotoBlob);
+  document.getElementById('ponto-visor').innerHTML=`<img src="${pontoFotoUrl}" alt="Sua selfie">`;
+  rodapeCamera('<button class="btn-cancel" onclick="ligarCameraPonto()">Tirar outra</button><button class="btn-save" id="btn-registrar-ponto" onclick="registrarPonto()">Registrar '+esc(PONTO_TIPOS[pontoTipo].toLowerCase())+'</button>');
+}
+async function registrarPonto(){
+  if(!pontoFotoBlob)return;
+  const btn=document.getElementById('btn-registrar-ponto');if(btn){btn.disabled=true;btn.textContent='Registrando...';}
+  limparMsg('ponto-cam-msg');
+  try{
+    const rnd=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(36).slice(2));
+    const caminho=`${currentEquipeId}/${dateToStr(new Date())}/${rnd}.jpg`;
+    const up=await sbClient.storage.from('ponto-fotos').upload(caminho,pontoFotoBlob,{contentType:'image/jpeg',upsert:false});
+    if(up.error){console.error('Upload da selfie:',up.error);mostrarMsg('ponto-cam-msg','A selfie não subiu: '+traduzErroPonto(up.error),false);return;}
+    const{data,error}=await sbClient.rpc('ponto_bater',{p_tipo:pontoTipo,p_foto_path:caminho});
+    if(error){console.error('ponto_bater:',error);mostrarMsg('ponto-cam-msg',traduzErroPonto(error),false);return;}
+    if(!data||!data.id){mostrarMsg('ponto-cam-msg','A batida não foi gravada. Tente de novo.',false);return;}
+    fecharCameraPonto();
+    toast('✅ '+PONTO_TIPOS[data.tipo]+' registrada às '+hhmm(minDoDia(data.registrado_em)),3500);
+    await loadPonto();
+  }catch(err){
+    console.error('Erro inesperado ao bater ponto:',err);
+    mostrarMsg('ponto-cam-msg','Não foi possível conectar. Verifique a internet e tente de novo.',false);
+  }finally{const b=document.getElementById('btn-registrar-ponto');if(b){b.disabled=false;b.textContent='Registrar '+PONTO_TIPOS[pontoTipo].toLowerCase();}}
+}
+
+// ---------- justificar (funcionário) / abonar (gestor) ----------
+let pontoJustId=null,pontoJustGestor=false;
+function abrirJustPonto(id,gestor){
+  const lista=gestor?(ptg.registros||[]):pontoMeus;
+  const r=lista.find(x=>x.id===id);if(!r)return;
+  pontoJustId=id;pontoJustGestor=!!gestor;limparMsg('ponto-just-msg');
+  document.getElementById('ponto-just-ttl').textContent=gestor?'Abonar ou anotar':'Justificar';
+  document.getElementById('ponto-just-nota').textContent=PONTO_TIPOS[r.tipo]+' de '+fmtDataHora(r.registrado_em)+(gestor&&r.justificativa?` — justificativa: “${r.justificativa}”`:'')+'. O horário não muda.';
+  document.getElementById('ponto-just-lbl').textContent=gestor?'Observação da gestão':'Motivo';
+  document.getElementById('ponto-just-texto').value=(gestor?r.obs_gestor:r.justificativa)||'';
+  document.getElementById('ponto-abonar-wrap').style.display=gestor?'flex':'none';
+  document.getElementById('ponto-abonar-chk').checked=!!r.abonado;
+  document.getElementById('ponto-just-modal').classList.add('open');
+}
+function fecharJustPonto(){document.getElementById('ponto-just-modal').classList.remove('open');pontoJustId=null;}
+async function salvarJustPonto(){
+  if(!pontoJustId)return;
+  const texto=document.getElementById('ponto-just-texto').value.trim();
+  if(!pontoJustGestor&&!texto){mostrarMsg('ponto-just-msg','Escreva o motivo.',false);return;}
+  const btn=document.getElementById('btn-save-just');btn.disabled=true;
+  try{
+    const{data,error}=pontoJustGestor
+      ?await sbClient.rpc('ponto_abonar',{p_id:pontoJustId,p_abonar:document.getElementById('ponto-abonar-chk').checked,p_obs:texto})
+      :await sbClient.rpc('ponto_justificar',{p_id:pontoJustId,p_texto:texto});
+    if(error){console.error('Justificar/abonar:',error);mostrarMsg('ponto-just-msg',traduzErroPonto(error),false);return;}
+    if(!data||!data.id){mostrarMsg('ponto-just-msg','Nada foi alterado. Recarregue a página.',false);return;}
+    const eraGestor=pontoJustGestor;fecharJustPonto();toast('✅ Salvo.');
+    if(eraGestor)await carregarRelatorioPonto();else await loadPonto();
+  }catch(err){console.error(err);mostrarMsg('ponto-just-msg','Não foi possível conectar. Tente de novo.',false);}
+  finally{btn.disabled=false;}
+}
+
+// ---------- GESTÃO ----------
+// ptg = estado da tela de gestão (aba, período, dados carregados, pessoa/dia abertos)
+const ptg={aba:'relatorio',periodo:'mes',registros:[],escalas:[],salarios:[],redes:[],aberto:null,diaAberto:null,fotos:{}};
+const PTG_ABAS={relatorio:'Relatório',equipe:'Escalas e salários',redes:'Wi-Fi da academia'};
+const PTG_PERIODOS={semana:'Esta semana',mes:'Este mês',mes_passado:'Mês passado'};
+
+function periodoPonto(){
+  const hoje=new Date();hoje.setHours(0,0,0,0);
+  let ini,fim=new Date(hoje);
+  if(ptg.periodo==='semana'){ini=new Date(hoje);const dw=(hoje.getDay()+6)%7;ini.setDate(hoje.getDate()-dw);}
+  else if(ptg.periodo==='mes_passado'){ini=new Date(hoje.getFullYear(),hoje.getMonth()-1,1);fim=new Date(hoje.getFullYear(),hoje.getMonth(),0);}
+  else ini=new Date(hoje.getFullYear(),hoje.getMonth(),1);
+  return{ini,fim};
+}
+
+function renderAbasPontoGestao(){
+  document.getElementById('ptg-abas').innerHTML=Object.entries(PTG_ABAS).map(([k,v])=>`<div class="chip${ptg.aba===k?' on':''}" onclick="abaPontoGestao('${k}')">${v}</div>`).join('');
+  document.getElementById('ptg-periodo').innerHTML=ptg.aba!=='relatorio'?'':Object.entries(PTG_PERIODOS).map(([k,v])=>`<div class="chip${ptg.periodo===k?' on':''}" onclick="periodoPontoGestao('${k}')">${v}</div>`).join('');
+}
+function abaPontoGestao(a){if(!PTG_ABAS[a])return;ptg.aba=a;loadPontoGestao();}
+function periodoPontoGestao(p){if(!PTG_PERIODOS[p])return;ptg.periodo=p;ptg.aberto=null;ptg.diaAberto=null;carregarRelatorioPonto();renderAbasPontoGestao();}
+
+async function loadPontoGestao(){
+  renderAbasPontoGestao();
+  const c=document.getElementById('ptg-container');
+  if(!sbClient){c.innerHTML='<div class="empty">O componente de login não carregou. Recarregue a página.</div>';return;}
+  if(ptg.aba==='relatorio')return carregarRelatorioPonto();
+  if(ptg.aba==='equipe')return carregarEquipePonto();
+  return carregarRedesPonto();
+}
+
+async function carregarEscalasSalarios(){
+  const[e,s]=await Promise.all([
+    sbClient.from('ponto_escalas').select('equipe_id,dia_semana,entrada,saida,intervalo_min,tolerancia_min'),
+    sbClient.from('ponto_salarios').select('equipe_id,salario_mensal,horas_mes')
+  ]);
+  if(e.error||s.error)throw(e.error||s.error);
+  ptg.escalas=e.data||[];ptg.salarios=s.data||[];
+}
+
+async function carregarRelatorioPonto(){
+  const c=document.getElementById('ptg-container');
+  c.innerHTML='<div class="loading-state"><div class="spinner"></div> Carregando...</div>';
+  const{ini,fim}=periodoPonto();const ate=new Date(fim);ate.setDate(ate.getDate()+1);
+  try{
+    await carregarEscalasSalarios();
+    // PostgREST corta em 1000 linhas: pagina até vir menos que a página.
+    let regs=[],de=0;
+    for(;;){
+      const{data,error}=await sbClient.from('ponto_registros').select('id,equipe_id,tipo,registrado_em,foto_path,justificativa,abonado,obs_gestor')
+        .gte('registrado_em',ini.toISOString()).lt('registrado_em',ate.toISOString()).order('registrado_em',{ascending:true}).range(de,de+999);
+      if(error)throw error;
+      regs=regs.concat(data||[]);if(!data||data.length<1000)break;de+=1000;
+    }
+    ptg.registros=regs;
+  }catch(err){
+    console.error('Erro ao carregar relatório do ponto:',err);
+    c.innerHTML='<div class="empty">Não foi possível carregar o relatório. Tente de novo em alguns instantes.</div>';showConnError();return;
+  }
+  renderRelatorioPonto();
+}
+
+// Calcula a situação de uma pessoa no período. Regras (as mesmas da tela do funcionário):
+// atraso só conta acima da tolerância e, se passar, conta INTEIRO (CLT art. 58 §1º);
+// batida abonada não conta; falta = dia de escala que já passou sem nenhuma batida.
+function calcPessoaPonto(p,ini,fim){
+  const escs=ptg.escalas.filter(e=>e.equipe_id===p.id);
+  const sal=ptg.salarios.find(s=>s.equipe_id===p.id);
+  const regs=ptg.registros.filter(r=>r.equipe_id===p.id);
+  const agora=new Date(),hojeStr=dateToStr(agora),agoraMin=agora.getHours()*60+agora.getMinutes();
+  const dias=[];let previstos=0,noHorario=0,atrasos=0,minAtraso=0,minSaida=0,minIntervalo=0,faltas=0,minFalta=0,trab=0,prev=0;
+  for(const d=new Date(ini);d<=fim;d.setDate(d.getDate()+1)){
+    const ds=dateToStr(d),esc=escs.find(e=>e.dia_semana===d.getDay());
+    const rd=regs.filter(r=>diaDe(r.registrado_em)===ds);
+    if(ds>hojeStr)break;
+    if(!esc&&!rd.length)continue;
+    const dia={ds,esc,regs:rd,c:'ok',txt:''};
+    // horas trabalhadas: pares entrada→saída_intervalo e volta→saída (ou entrada→saída)
+    let t=0,aberto=null;for(const r of rd){if(r.tipo==='entrada'||r.tipo==='volta_intervalo')aberto=r;else if(aberto){t+=(new Date(r.registrado_em)-new Date(aberto.registrado_em))/60000;aberto=null;}}
+    trab+=t;dia.trab=t;
+    if(esc){
+      const jornada=timeToMin(esc.saida)-timeToMin(esc.entrada)-(esc.intervalo_min||0);
+      const tol=esc.tolerancia_min??5;
+      if(!rd.length){
+        if(ds===hojeStr&&agoraMin<=timeToMin(esc.entrada)+tol){dias.push({...dia,c:'futuro',txt:'—'});continue;}
+        previstos++;prev+=jornada;faltas++;minFalta+=jornada;dias.push({...dia,c:'ruim',txt:'falta'});continue;
+      }
+      previstos++;prev+=jornada;
+      let pior='ok';
+      for(const r of rd){const s=statusBatida(r,esc,rd);
+        if(s.c!=='ok'){pior=(pior==='ruim'||s.c==='ruim')?'ruim':'alerta';
+          if(r.tipo==='entrada'){atrasos++;minAtraso+=s.d;}else if(r.tipo==='saida')minSaida+=s.d;else minIntervalo+=s.d;}}
+      if(pior==='ok')noHorario++;
+      const ent=rd.find(r=>r.tipo==='entrada')||rd[0];
+      dia.c=pior;dia.txt=hhmm(minDoDia(ent.registrado_em));
+      const sEnt=statusBatida(ent,esc,rd);if(ent.tipo==='entrada'&&sEnt.d)dia.sub='+'+sEnt.d+' min';
+      if(ds<hojeStr&&!rd.some(r=>r.tipo==='saida'))dia.semSaida=true;
+    }else{dia.c='extra';dia.txt=hhmm(minDoDia(rd[0].registrado_em));}
+    dias.push(dia);
+  }
+  const vh=sal?(+sal.salario_mensal)/(sal.horas_mes||220):0;
+  const minDesc=minAtraso+minSaida+minIntervalo;
+  return{p,escs,sal,dias,previstos,noHorario,atrasos,minAtraso,minSaida,minIntervalo,minDesc,faltas,minFalta,trab,prev,vh,
+    desconto:sal?((minDesc+minFalta)/60)*vh:null,
+    pct:previstos?Math.round(noHorario/previstos*100):null};
+}
+
+function renderRelatorioPonto(){
+  const c=document.getElementById('ptg-container');
+  const{ini,fim}=periodoPonto();
+  const comEscala=new Set(ptg.escalas.map(e=>e.equipe_id));
+  const comBatida=new Set(ptg.registros.map(r=>r.equipe_id));
+  const pessoas=equipe.filter(p=>comEscala.has(p.id)||comBatida.has(p.id));
+  if(!pessoas.length){c.innerHTML='<div class="pt-aviso">Ninguém tem escala cadastrada ainda. Comece pela aba “Escalas e salários”.</div>';return;}
+  const st=pessoas.map(p=>calcPessoaPonto(p,ini,fim)).sort((a,b)=>(a.pct??101)-(b.pct??101));
+  const tot=st.reduce((a,s)=>({prev:a.prev+s.previstos,ok:a.ok+s.noHorario,atr:a.atr+s.atrasos,min:a.min+s.minDesc,f:a.f+s.faltas,desc:a.desc+(s.desconto||0)}),{prev:0,ok:0,atr:0,min:0,f:0,desc:0});
+  const pior=st.find(s=>s.pct!==null&&(s.atrasos||s.faltas));
+  const vermelhos=st.filter(s=>s.pct!==null&&s.pct<70);
+  const primeiro=n=>esc((n||'').split(' ')[0]);
+  let resumo=pior
+    ?`${primeiro(pior.p.nome)} teve ${pior.atrasos} atraso${pior.atrasos===1?'':'s'}${pior.faltas?` e ${pior.faltas} falta${pior.faltas===1?'':'s'}`:''} em ${pior.previstos} dia${pior.previstos===1?'':'s'} de escala${pior.atrasos?`, em média ${Math.round(pior.minAtraso/pior.atrasos)} min`:''}.`
+    :'Ninguém atrasou nem faltou no período. 👏';
+  const sub=`${vermelhos.length>1?vermelhos.length+' pessoas estão no vermelho. ':''}Período: ${ini.toLocaleDateString('pt-BR')} a ${fim.toLocaleDateString('pt-BR')}.${tot.desc?` Atrasos e faltas somam cerca de ${brl(tot.desc)} em horas não trabalhadas.`:''}`;
+  let h=`<div class="pt-card"><div class="pt-resumo">${resumo}</div><div class="pt-meta">${sub}</div></div>
+    <div class="pt-card"><div class="pt-totais">
+      <div><div class="pt-total-n">${tot.prev?Math.round(tot.ok/tot.prev*100)+'%':'—'}</div><div class="pt-total-l">Pontualidade</div></div>
+      <div><div class="pt-total-n${tot.atr>10?' ruim':''}">${tot.atr}</div><div class="pt-total-l">Atrasos</div></div>
+      <div><div class="pt-total-n">${Math.floor(tot.min/60)}h${String(tot.min%60).padStart(2,'0')}</div><div class="pt-total-l">Tempo descontável</div></div>
+      <div><div class="pt-total-n${tot.f?' ruim':''}">${tot.f}</div><div class="pt-total-l">Faltas</div></div>
+    </div></div>`;
+  h+=st.map(s=>{
+    const cor=s.pct===null?'':s.pct<70?'ruim':s.pct<85?'alerta':'';
+    const ab=ptg.aberto===s.p.id;
+    return`<div class="pt-card${cor==='ruim'?' pt-vermelho':''}">
+      <div class="pt-pessoa" onclick="abrirPessoaPonto('${s.p.id}')" role="button" tabindex="0" aria-expanded="${ab}">
+        <div class="pt-avatar">${esc(getInitials(s.p.nome))}</div>
+        <div><div class="pt-ttl">${esc(s.p.nome)}</div><div class="pt-meta">${s.escs.length?'':'Sem escala · '}${s.atrasos} atraso${s.atrasos===1?'':'s'} · ${s.minAtraso} min${s.faltas?` · ${s.faltas} falta${s.faltas===1?'':'s'}`:''}</div></div>
+        <div class="pt-barra-wrap"><div class="pt-barra"><span class="${cor}" style="width:${s.pct??0}%"></span></div></div>
+        <div class="pt-pct">${s.pct===null?'—':s.pct+'%'}</div>
+      </div>
+      ${ab?detalhePessoaPonto(s):''}
+    </div>`;
+  }).join('');
+  h+=`<div><button class="pt-acao pt-acao-sec" onclick="copiarResumoPonto()">Copiar resumo para o contador</button></div>`;
+  c.innerHTML=h;
+  if(ptg.aberto&&ptg.diaAberto)carregarFotosDiaPonto();
+}
+
+function detalhePessoaPonto(s){
+  const dias=`<div class="pt-dias">${s.dias.map(d=>`<button type="button" class="pt-dia ${d.c==='ok'||d.c==='extra'||d.c==='futuro'?'':d.c}${ptg.diaAberto===d.ds?' sel':''}" onclick="abrirDiaPonto('${d.ds}')">${DIAS_SEMANA[new Date(d.ds+'T12:00').getDay()]} ${+d.ds.slice(8)}<b>${esc(d.txt)}</b>${d.sub?esc(d.sub):d.semSaida?'sem saída':(d.c==='extra'?'extra':'&nbsp;')}</button>`).join('')||'<div class="pt-meta">Nenhum dia no período.</div>'}</div>`;
+  let det='';
+  const dia=s.dias.find(d=>d.ds===ptg.diaAberto);
+  if(dia){
+    det=dia.regs.length?`<div class="pt-grid">${dia.regs.map(r=>{const st=statusBatida(r,dia.esc,dia.regs);const url=ptg.fotos[r.foto_path];
+      return`<div class="pt-reg">${url?`<img class="pt-foto" src="${esc(url)}" alt="Selfie">`:'<div class="pt-foto"></div>'}
+        <div><div class="pt-ttl">${esc(PONTO_TIPOS[r.tipo])} · ${hhmm(minDoDia(r.registrado_em))}</div>
+        ${r.justificativa?`<div class="pt-meta">Justificativa: “${esc(r.justificativa)}”</div>`:''}${r.obs_gestor?`<div class="pt-meta">Gestão: ${esc(r.obs_gestor)}</div>`:''}</div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="pt-badge ${st.c}">${esc(st.t)}</span><button class="pt-acao pt-acao-sec" onclick="abrirJustPonto('${r.id}',true)">Abonar / anotar</button></div></div>`;}).join('')}</div>`
+      :`<div class="pt-meta">Nenhuma batida neste dia${dia.c==='ruim'?' (falta)':''}.</div>`;
+  }
+  const folha=s.sal?`<div class="pt-folha">
+      <div><small>Salário</small><b>${brl(+s.sal.salario_mensal)}</b></div>
+      <div><small>Valor da hora (÷${s.sal.horas_mes})</small><b>${brl(s.vh)}</b></div>
+      <div><small>Horas trabalhadas</small><b>${Math.floor(s.trab/60)}h${String(Math.round(s.trab%60)).padStart(2,'0')} de ${Math.floor(s.prev/60)}h</b></div>
+      <div><small>Atraso + saída antecipada + intervalo</small><b>${s.minDesc} min</b></div>
+      <div><small>Faltas</small><b>${s.faltas}</b></div>
+      <div class="${s.desconto?'ruim':''}"><small>Desconto estimado</small><b>${s.desconto?'−'+brl(s.desconto):brl(0)}</b></div>
+    </div><div class="pt-meta">Estimativa para conversar com o contador (não inclui DSR nem regras do sindicato). Abone atestados antes de fechar o mês.</div>`
+    :`<div class="pt-meta">Sem salário cadastrado: cadastre em “Escalas e salários” para ver o resumo da folha.</div>`;
+  return`<div class="pt-det">${dias}${det}<div class="pt-kicker" style="margin:4px 0 0">Resumo para a folha</div>${folha}</div>`;
+}
+function abrirPessoaPonto(id){ptg.aberto=ptg.aberto===id?null:id;ptg.diaAberto=null;renderRelatorioPonto();}
+function abrirDiaPonto(ds){ptg.diaAberto=ptg.diaAberto===ds?null:ds;renderRelatorioPonto();}
+// Fotos do dia aberto: signed URL de 10 min, pedidas só quando o gestor abre o dia.
+async function carregarFotosDiaPonto(){
+  const paths=ptg.registros.filter(r=>r.equipe_id===ptg.aberto&&diaDe(r.registrado_em)===ptg.diaAberto&&r.foto_path&&!ptg.fotos[r.foto_path]).map(r=>r.foto_path);
+  if(!paths.length)return;
+  const{data,error}=await sbClient.storage.from('ponto-fotos').createSignedUrls(paths,600);
+  if(error){console.error('Fotos do ponto:',error);return;}
+  (data||[]).forEach(d=>{if(d.signedUrl)ptg.fotos[d.path]=d.signedUrl;});
+  if(ptg.aba==='relatorio')renderRelatorioPonto();
+}
+
+function copiarResumoPonto(){
+  const{ini,fim}=periodoPonto();
+  const linhas=['Nome;Dias de escala;No horário;Atrasos;Minutos descontáveis;Faltas;Horas trabalhadas;Desconto estimado'];
+  equipe.filter(p=>ptg.escalas.some(e=>e.equipe_id===p.id)).forEach(p=>{const s=calcPessoaPonto(p,ini,fim);
+    linhas.push([p.nome,s.previstos,s.noHorario,s.atrasos,s.minDesc,s.faltas,(s.trab/60).toFixed(1).replace('.',','),s.desconto===null?'sem salário':brl(s.desconto)].join(';'));});
+  const txt=linhas.join('\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('✅ Copiado. Cole numa planilha.')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('✅ Copiado.');});
+}
+
+// ---------- gestão: escalas e salários ----------
+async function carregarEquipePonto(){
+  const c=document.getElementById('ptg-container');
+  c.innerHTML='<div class="loading-state"><div class="spinner"></div> Carregando...</div>';
+  try{await carregarEscalasSalarios();}catch(err){console.error(err);c.innerHTML='<div class="empty">Não foi possível carregar as escalas.</div>';showConnError();return;}
+  if(!equipe.length){c.innerHTML='<div class="empty">Nenhuma pessoa ativa na equipe.</div>';return;}
+  c.innerHTML=equipe.map(p=>{
+    const escs=ptg.escalas.filter(e=>e.equipe_id===p.id).sort((a,b)=>a.dia_semana-b.dia_semana);
+    const sal=ptg.salarios.find(s=>s.equipe_id===p.id);
+    const resumoEsc=escs.length?escs.map(e=>`${DIAS_SEMANA[e.dia_semana]} ${e.entrada.slice(0,5)}–${e.saida.slice(0,5)}`).join(' · '):'Sem escala';
+    return`<div class="pt-card"><div class="pt-linha"><div class="pt-avatar">${esc(getInitials(p.nome))}</div>
+      <div class="pt-ttl">${esc(p.nome)}<div class="pt-meta">${esc(p.cargo||'')}${p.auth_user_id?'':' · sem login (não consegue bater)'}</div><div class="pt-meta">${esc(resumoEsc)}</div></div>
+      <span class="pt-badge ${sal?'ok':'neutro'}">${sal?brl(+sal.salario_mensal):'Sem salário'}</span>
+      <button class="pt-acao" onclick="abrirEscalaPonto('${p.id}')">Editar</button></div></div>`;
+  }).join('');
+}
+let pontoEscalaPessoa=null;
+function abrirEscalaPonto(id){
+  const p=equipe.find(x=>x.id===id);if(!p)return;
+  pontoEscalaPessoa=id;limparMsg('ponto-escala-msg');
+  document.getElementById('ponto-escala-ttl').textContent='Escala — '+p.nome;
+  const escs=ptg.escalas.filter(e=>e.equipe_id===id);
+  const ordem=[1,2,3,4,5,6,0];
+  document.getElementById('ponto-escala-dias').innerHTML=ordem.map(d=>{const e=escs.find(x=>x.dia_semana===d);
+    return`<div class="pt-escala-linha"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="pe-on-${d}"${e?' checked':''}> ${DIAS_SEMANA[d]}</label>
+      <input class="finput" type="time" id="pe-ent-${d}" value="${e?e.entrada.slice(0,5):''}" aria-label="Entrada ${DIAS_SEMANA[d]}">
+      <input class="finput" type="time" id="pe-sai-${d}" value="${e?e.saida.slice(0,5):''}" aria-label="Saída ${DIAS_SEMANA[d]}">
+      <input class="finput" type="number" min="0" max="300" id="pe-int-${d}" value="${e?e.intervalo_min:0}" aria-label="Intervalo ${DIAS_SEMANA[d]}"></div>`;}).join('');
+  document.getElementById('ponto-tolerancia').value=escs[0]?escs[0].tolerancia_min:5;
+  const sal=ptg.salarios.find(s=>s.equipe_id===id);
+  document.getElementById('ponto-salario').value=sal?sal.salario_mensal:'';
+  document.getElementById('ponto-horas-mes').value=sal?sal.horas_mes:220;
+  document.getElementById('ponto-escala-modal').classList.add('open');
+}
+function fecharEscalaPonto(){document.getElementById('ponto-escala-modal').classList.remove('open');pontoEscalaPessoa=null;}
+function copiarEscalaSegunda(){
+  const ent=document.getElementById('pe-ent-1').value,sai=document.getElementById('pe-sai-1').value,int=document.getElementById('pe-int-1').value;
+  [2,3,4,5,6,0].forEach(d=>{if(document.getElementById('pe-on-'+d).checked){document.getElementById('pe-ent-'+d).value=ent;document.getElementById('pe-sai-'+d).value=sai;document.getElementById('pe-int-'+d).value=int;}});
+}
+async function salvarEscalaPonto(){
+  const id=pontoEscalaPessoa;if(!id)return;
+  const tol=parseInt(document.getElementById('ponto-tolerancia').value,10);
+  if(!(tol>=0&&tol<=30)){mostrarMsg('ponto-escala-msg','Tolerância entre 0 e 30 minutos.',false);return;}
+  const linhas=[];
+  for(const d of [0,1,2,3,4,5,6]){
+    if(!document.getElementById('pe-on-'+d).checked)continue;
+    const entrada=document.getElementById('pe-ent-'+d).value,saida=document.getElementById('pe-sai-'+d).value,intervalo=parseInt(document.getElementById('pe-int-'+d).value||'0',10);
+    if(!entrada||!saida){mostrarMsg('ponto-escala-msg',`Preencha entrada e saída de ${DIAS_SEMANA[d]}.`,false);return;}
+    if(saida<=entrada){mostrarMsg('ponto-escala-msg',`Em ${DIAS_SEMANA[d]} a saída tem que ser depois da entrada.`,false);return;}
+    if(!(intervalo>=0&&intervalo<=300)){mostrarMsg('ponto-escala-msg',`Intervalo de ${DIAS_SEMANA[d]} entre 0 e 300 minutos.`,false);return;}
+    linhas.push({equipe_id:id,dia_semana:d,entrada,saida,intervalo_min:intervalo,tolerancia_min:tol,atualizado_em:new Date().toISOString()});
+  }
+  const salTxt=document.getElementById('ponto-salario').value.trim();
+  const horas=parseInt(document.getElementById('ponto-horas-mes').value||'220',10);
+  if(salTxt&&!(+salTxt>=0)){mostrarMsg('ponto-escala-msg','Salário inválido.',false);return;}
+  if(!(horas>=1&&horas<=300)){mostrarMsg('ponto-escala-msg','Horas por mês entre 1 e 300.',false);return;}
+  const btn=document.getElementById('btn-save-escala');btn.disabled=true;btn.textContent='Salvando...';
+  try{
+    // Dias desmarcados saem; os marcados entram por upsert. Tudo com .select() para
+    // detectar bloqueio silencioso do RLS (zero linhas).
+    const manter=linhas.map(l=>l.dia_semana);
+    const antes=ptg.escalas.filter(e=>e.equipe_id===id&&!manter.includes(e.dia_semana)).length;
+    if(antes){
+      let q=sbClient.from('ponto_escalas').delete().eq('equipe_id',id);
+      if(manter.length)q=q.not('dia_semana','in','('+manter.join(',')+')');
+      const{data,error}=await q.select('dia_semana');
+      if(error)throw error;if((data||[]).length!==antes){mostrarMsg('ponto-escala-msg','Sem permissão para alterar a escala.',false);return;}
+    }
+    if(linhas.length){
+      const{data,error}=await sbClient.from('ponto_escalas').upsert(linhas,{onConflict:'equipe_id,dia_semana'}).select('dia_semana');
+      if(error)throw error;if((data||[]).length!==linhas.length){mostrarMsg('ponto-escala-msg','Sem permissão para alterar a escala.',false);return;}
+    }
+    if(salTxt){
+      const{data,error}=await sbClient.from('ponto_salarios').upsert({equipe_id:id,salario_mensal:+salTxt,horas_mes:horas,atualizado_em:new Date().toISOString()},{onConflict:'equipe_id'}).select('equipe_id');
+      if(error)throw error;if(!data||!data.length){mostrarMsg('ponto-escala-msg','Sem permissão para gravar o salário.',false);return;}
+    }else if(ptg.salarios.some(s=>s.equipe_id===id)){
+      const{error}=await sbClient.from('ponto_salarios').delete().eq('equipe_id',id).select('equipe_id');
+      if(error)throw error;
+    }
+    fecharEscalaPonto();toast('✅ Escala salva.');await carregarEquipePonto();
+  }catch(err){console.error('Salvar escala:',err);mostrarMsg('ponto-escala-msg',traduzErroPonto(err),false);}
+  finally{btn.disabled=false;btn.textContent='Salvar';}
+}
+
+// ---------- gestão: redes (Wi-Fi da academia) ----------
+async function carregarRedesPonto(){
+  const c=document.getElementById('ptg-container');
+  c.innerHTML='<div class="loading-state"><div class="spinner"></div> Carregando...</div>';
+  const[r,m]=await Promise.all([sbClient.from('ponto_redes').select('id,descricao,rede,criado_em').order('criado_em'),sbClient.rpc('ponto_minha_rede')]);
+  if(r.error){console.error(r.error);c.innerHTML='<div class="empty">Não foi possível carregar as redes.</div>';showConnError();return;}
+  ptg.redes=r.data||[];const minha=m.data||{};
+  let h=`<div class="pt-card"><div class="pt-ttl">Esta conexão</div>
+    <div class="pt-meta">${minha.ip?`IP público agora: <b>${esc(minha.ip)}</b> — ${minha.cadastrada?'já é uma rede da academia ✅':'ainda NÃO cadastrada'}`:'Não foi possível descobrir o IP desta conexão.'}</div>
+    <div class="pt-meta" style="margin:6px 0 10px">Faça isto <b>dentro da academia, conectado ao Wi-Fi</b> e com os dados móveis desligados. Se houver mais de um Wi-Fi (ou o IP da internet mudar), cadastre de novo. Quem tentar bater fora da rede vê o próprio IP na mensagem de erro.</div>
+    ${minha.ip&&!minha.cadastrada?`<div class="pt-linha"><input class="finput" id="ptg-rede-desc" type="text" maxlength="80" placeholder="Nome (ex: Wi-Fi recepção)" style="margin-bottom:0;flex:1;background:rgba(255,255,255,0.92);color:#2b1608;border-color:transparent"><button class="pt-acao" id="btn-cad-rede" onclick="cadastrarRedePonto()">Cadastrar esta rede</button></div>`:''}
+  </div>`;
+  h+=ptg.redes.length?ptg.redes.map(x=>`<div class="pt-card"><div class="pt-linha"><div class="pt-ttl">📶 ${esc(x.descricao)}<div class="pt-meta">${esc(x.rede)} · desde ${fmtDataHora(x.criado_em)}</div></div><button class="pt-acao pt-acao-sec" onclick="removerRedePonto('${x.id}')">Remover</button></div></div>`).join('')
+    :'<div class="pt-aviso">Nenhuma rede cadastrada: ninguém consegue bater ponto até você cadastrar o Wi-Fi da academia.</div>';
+  c.innerHTML=h;
+}
+async function cadastrarRedePonto(){
+  const btn=document.getElementById('btn-cad-rede');if(btn)btn.disabled=true;
+  const desc=(document.getElementById('ptg-rede-desc')||{}).value||'';
+  const{data,error}=await sbClient.rpc('ponto_cadastrar_rede_atual',{p_descricao:desc});
+  if(error){console.error(error);toast('❌ '+traduzErroPonto(error),4500);if(btn)btn.disabled=false;return;}
+  if(!data||!data.id){toast('❌ A rede não foi cadastrada.',4000);if(btn)btn.disabled=false;return;}
+  toast('✅ Rede cadastrada.');carregarRedesPonto();
+}
+let pontoRedeRemover=null;
+async function removerRedePonto(id){
+  // segundo toque confirma (o app não usa confirm() nativo)
+  if(pontoRedeRemover!==id){pontoRedeRemover=id;toast('Toque em “Remover” de novo para confirmar.',3000);setTimeout(()=>{if(pontoRedeRemover===id)pontoRedeRemover=null;},3500);return;}
+  pontoRedeRemover=null;
+  const{data,error}=await sbClient.from('ponto_redes').delete().eq('id',id).select('id');
+  if(error){console.error(error);toast('❌ '+traduzErroPonto(error),4000);return;}
+  if(!data||!data.length){toast('❌ Sem permissão para remover.',4000);return;}
+  toast('✅ Rede removida.');carregarRedesPonto();
 }
 
 runSplash();
