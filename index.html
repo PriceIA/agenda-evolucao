@@ -8,8 +8,19 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/icone-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- "default" (2026-12-17): no app instalado a faixa da hora/bateria fica BRANCA com
+     letras pretas, emendando no cabeçalho branco. O "black-translucent" de antes deixava
+     o relógio em letra branca sobre o cabeçalho branco (some) ou uma tarja preta em cima.
+     ⚠️ O iPhone só lê esta linha ao INSTALAR: depois de mudar, apagar o ícone e
+     adicionar de novo à Tela de Início. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Evolução">
+<!-- cor da faixa da hora/bateria no Safari do iPhone: BRANCA, igual ao cabeçalho.
+     Sem isto o Safari pinta a faixa com o fundo da página e aparecia uma tarja
+     preta em cima do cabeçalho (2026-12-17). No app instalado quem manda é o
+     apple-mobile-web-app-status-bar-style acima. -->
+<meta name="theme-color" content="#FFFFFF">
 <link href="./index_files/css2" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased}
@@ -1192,7 +1203,7 @@ body.drawer-open .app-content{overflow:hidden}
 
   /* fundo de segurança: se algum pedaço da tela ficar sem página por cima (fim da
      rolagem, área da barrinha de início do iPhone), aparece escuro, não branco */
-  html,body,.app-content{background:#000}
+  .app-content{background:#000}
   /* ---------- BARRA DE ABAS (celular) ---------- */
   /* o ☰ sai: no celular quem abre o drawer é o "Mais" da barra de baixo */
   .tb-menu-chip{display:none}

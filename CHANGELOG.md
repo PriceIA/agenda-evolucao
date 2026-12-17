@@ -42,7 +42,11 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
     com Calendário no lugar. Corrigida a **faixa branca no fim da tela** no iPhone (app instalado): o
     gradiente dependia de `min-height:calc(100vh - 56px)`, que no iPhone não chega ao fim da tela.
     Agora a `.app-content` é coluna flex e a página ativa cresce até o fim; no celular o fundo de
-    segurança (html/body/.app-content) é escuro.
+    segurança (.app-content) é escuro.
+  - **Faixa da hora/bateria (2026-12-17):** `theme-color` branco (Safari pinta a faixa de cima igual
+    ao cabeçalho, em vez de preto) e `apple-mobile-web-app-status-bar-style` trocado de
+    `black-translucent` para `default` (no app instalado, faixa branca com letra preta emendando no
+    cabeçalho). Manifest com `theme_color` branco. **Só vale depois de reinstalar o ícone.**
 - **Ponto eletrônico com selfie e Wi-Fi da academia (2026-12-15, branch `feat/ponto-eletronico`).**
   Item "Ponto" no menu para **todos os perfis** (bate o próprio ponto e vê os últimos 31 dias, com
   justificativa até 7 dias depois) e "Ponto — gestão" **só para gestor** (relatório de
