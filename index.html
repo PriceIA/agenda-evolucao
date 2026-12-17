@@ -58,6 +58,13 @@
   --tabbar-total:calc(var(--tabbar-h) + var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
 }
 html,body{height:100%;font-family:'Inter',sans-serif;background:var(--off);color:var(--black);overflow:hidden}
+/* FAIXA BRANCA NO FIM DA TELA (iPhone, 2026-12-17). O gradiente mora na PÁGINA, que
+   tinha só min-height:calc(100vh - 56px). No app instalado no iPhone o 100vh não bate
+   com a altura real (topbar mais alta no celular + área do relógio), e o que sobrava
+   embaixo aparecia como o fundo claro (--off). Agora a .app-content é coluna flex e a
+   página ativa CRESCE até o fim da área, seja qual for a altura da tela. */
+.app-content{display:flex;flex-direction:column}
+.app-content>.page.active{flex:1 0 auto}
 /* position:fixed+inset:0 em vez de height:100vh. No iOS o 100vh NÃO acompanha a área
    visível: no Safari passa por baixo da barra de endereço (a barra de abas ficava
    escondida) e no app instalado (PWA) fica mais curto que a tela (vão branco embaixo
@@ -1183,6 +1190,9 @@ body.drawer-open .app-content{overflow:hidden}
   .tb-more-wrap{display:block}
   #page-planejamento{margin:-16px -14px;padding:18px 14px 32px}
 
+  /* fundo de segurança: se algum pedaço da tela ficar sem página por cima (fim da
+     rolagem, área da barrinha de início do iPhone), aparece escuro, não branco */
+  html,body,.app-content{background:#000}
   /* ---------- BARRA DE ABAS (celular) ---------- */
   /* o ☰ sai: no celular quem abre o drawer é o "Mais" da barra de baixo */
   .tb-menu-chip{display:none}
@@ -1199,7 +1209,10 @@ body.drawer-open .app-content{overflow:hidden}
   /* espaço no fim de cada página: o último cartão nunca fica atrás da barra. Vai na
      PÁGINA (que tem o gradiente) e não na .app-content, senão sobraria uma faixa
      clara embaixo do gradiente. #screen-app para vencer os #page-x{padding}. */
-  #screen-app .app-content>.page{padding-bottom:calc(32px + var(--tabbar-total))}
+  /* margin-bottom:0 + padding-bottom:0 na .app-content: a página (que cresce até o fim,
+     ver .app-content no topo) encosta EXATO no fundo da tela, sem sobra de rolagem */
+  #screen-app .app-content{padding-bottom:0}
+  #screen-app .app-content>.page{padding-bottom:calc(32px + var(--tabbar-total));margin-bottom:0}
   /* o menu cobre a tela toda e a barra fica POR CIMA (z 250 > 200): o "Mais" segue
      visível e fecha o menu. O fim da lista ganha folga para não ficar sob a pílula. */
   .drawer-bd{padding-bottom:calc(18px + var(--tabbar-total))}
@@ -2123,11 +2136,11 @@ function renderDrawer(){
 // perfil já enxerga no NAV_GRUPOS e mostra os 4 primeiros nesta ordem de
 // prioridade. O resto continua no drawer, aberto pelo "Mais". Página fora desta
 // lista simplesmente não vai para a barra (fica só no "Mais").
-// Resultado hoje: gestor/recepção = Agenda, Treinos, Chamados, Rodízio;
-// professor = Agenda, Treinos, Rodízio, Calendário;
-// administração = Agenda, Chamados, Rodízio, Calendário.
-// Planejamento fica só no "Mais" (decisão do Felipe, 2026-12-14: o Rodízio é mais usado).
-const BARRA_PRIORIDADE=['agenda','treinos','chamados','rodizio','calendario'];
+// Pedido do Pedro (2026-12-17): abas fixas Agenda, Ponto, Rodízio e Treinos, em ordem
+// alfabética; Chamados, Planejamento e o resto ficam no "Mais".
+// Resultado: gestor/recepção/professor = Agenda, Ponto, Rodízio, Treinos;
+// administração (não vê Treinos) = Agenda, Ponto, Rodízio, Calendário.
+const BARRA_PRIORIDADE=['agenda','ponto','rodizio','treinos','calendario'];
 const BARRA_MAX=4;
 function itensBarra(){
   const todos=NAV_GRUPOS.flatMap(g=>g.itens).filter(podeVerNavItem);

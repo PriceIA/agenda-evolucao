@@ -37,6 +37,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
     por baixo do relógio no app instalado — `#screen-app` ganhou `padding-top:env(safe-area-inset-top)`;
     (3) o menu "Mais" agora cobre a tela toda e a pílula fica por cima; (4) rótulos em 9px abaixo de
     390px para "Planejamento" caber.
+  - **Ajuste 2026-12-17 (pedido do Pedro):** abas fixas **Agenda, Ponto, Rodízio, Treinos** (ordem
+    alfabética) + "Mais"; Chamados e Planejamento só no "Mais". Administração (não vê Treinos) fica
+    com Calendário no lugar. Corrigida a **faixa branca no fim da tela** no iPhone (app instalado): o
+    gradiente dependia de `min-height:calc(100vh - 56px)`, que no iPhone não chega ao fim da tela.
+    Agora a `.app-content` é coluna flex e a página ativa cresce até o fim; no celular o fundo de
+    segurança (html/body/.app-content) é escuro.
 - **Ponto eletrônico com selfie e Wi-Fi da academia (2026-12-15, branch `feat/ponto-eletronico`).**
   Item "Ponto" no menu para **todos os perfis** (bate o próprio ponto e vê os últimos 31 dias, com
   justificativa até 7 dias depois) e "Ponto — gestão" **só para gestor** (relatório de
