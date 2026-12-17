@@ -37,6 +37,20 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
     por baixo do relógio no app instalado — `#screen-app` ganhou `padding-top:env(safe-area-inset-top)`;
     (3) o menu "Mais" agora cobre a tela toda e a pílula fica por cima; (4) rótulos em 9px abaixo de
     390px para "Planejamento" caber.
+- **Ponto eletrônico com selfie e Wi-Fi da academia (2026-12-15, branch `feat/ponto-eletronico`).**
+  Item "Ponto" no menu para **todos os perfis** (bate o próprio ponto e vê os últimos 31 dias, com
+  justificativa até 7 dias depois) e "Ponto — gestão" **só para gestor** (relatório de
+  pontualidade com destaque em vermelho, detalhe por dia com as selfies, abono/anotação, resumo
+  para a folha com desconto estimado, cadastro de escala por dia da semana + salário, cadastro do
+  Wi-Fi da academia). Banco em `docs/ponto/01_ponto.sql`, publicação em `docs/ponto/PUBLICAR.md`.
+  - **RLS declarado:** as 4 tabelas `ponto_*` nascem com RLS **habilitado**, policies por
+    operação via funções `security definer` próprias (`ponto_meu_id()`, `ponto_eh_gestor()`), sem
+    nenhum grant para `anon` e sem `TRUNCATE` para ninguém. Batida **não tem INSERT pela API**: só a
+    função `ponto_bater()` grava, com o relógio do servidor, conferindo o IP contra
+    `ponto_redes` e exigindo a selfie na pasta da própria pessoa. Salário em tabela separada
+    (`ponto_salarios`) que só o gestor lê. Bucket `ponto-fotos` privado, sem UPDATE/DELETE.
+  - Testado: `docs/ponto/teste_local.sql` (Postgres local, 25 verificações) + telas no Chrome com
+    dados falsos. **Não testado:** Supabase real (cabeçalho de IP), celular físico, iPhone.
 - **Categoria `crm` na aba Ajuda (2026-09-09).** Segundo lote de PDFs do NextFit: 8 documentos
   novos, 7 deles de CRM (leads, funil, oportunidades, automações, atividades, dashboard, guia
   completo) — nenhuma das cinco categorias originais servia. CHECK de `documentos.categoria`

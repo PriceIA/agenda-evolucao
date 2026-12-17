@@ -31,22 +31,28 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost):54321/.test(status.API_URL)) {
 const anonLocal = status.ANON_KEY ?? status.PUBLISHABLE_KEY;
 
 // Chave PÚBLICA de push, derivada da chave guardada em supabase/functions/.env do v2 (a privada nunca sai daqui).
-const linha = readFileSync(join(PASTA_V2, 'supabase', 'functions', '.env'), 'utf8')
-  .split(/\r?\n/)
-  .find((l) => l.startsWith('VAPID_KEYS_JSON='));
-const jwk = JSON.parse(linha.slice('VAPID_KEYS_JSON='.length)).publicKey;
-const vapidPublica = Buffer.concat([
-  Buffer.from([4]),
-  Buffer.from(jwk.x, 'base64url'),
-  Buffer.from(jwk.y, 'base64url'),
-]).toString('base64url');
+// Opcional: sem o .env (ex.: só para testar o ponto) o app abre normal e só o cartão de avisos fica "não configurado".
+let vapidPublica = null;
+try {
+  const linha = readFileSync(join(PASTA_V2, 'supabase', 'functions', '.env'), 'utf8')
+    .split(/\r?\n/)
+    .find((l) => l.startsWith('VAPID_KEYS_JSON='));
+  const jwk = JSON.parse(linha.slice('VAPID_KEYS_JSON='.length)).publicKey;
+  vapidPublica = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(jwk.x, 'base64url'),
+    Buffer.from(jwk.y, 'base64url'),
+  ]).toString('base64url');
+} catch {
+  console.log('(sem chave de push local: avisos de treino ficam desligados neste teste)');
+}
 
 function indexLocal() {
   let s = readFileSync(join(RAIZ, 'index.html'), 'utf8');
   const trocas = [
     [/const SB_URL='https:\/\/[a-z0-9]+\.supabase\.co';/, "const SB_URL=location.origin+'/sb';"],
     [/const SB_KEY='[^']+';/, `const SB_KEY='${anonLocal}';`],
-    [/const VAPID_PUBLIC_KEY='[^']*';/, `const VAPID_PUBLIC_KEY='${vapidPublica}';`],
+    ...(vapidPublica ? [[/const VAPID_PUBLIC_KEY='[^']*';/, `const VAPID_PUBLIC_KEY='${vapidPublica}';`]] : []),
   ];
   for (const [de, para] of trocas) {
     if (!de.test(s)) throw new Error('Não achei no index.html: ' + de);
@@ -69,7 +75,10 @@ http
     if (url.pathname.startsWith('/sb/')) {
       const corpo = ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(await req.toArray());
       const cab = { ...req.headers };
-      for (const k of ['host', 'content-length', 'accept-encoding', 'origin', 'referer']) delete cab[k];
+      for (const k of ['host', 'content-length', 'accept-encoding', 'origin', 'referer', 'cf-connecting-ip', 'x-forwarded-for']) delete cab[k];
+      // Ponto eletrônico: em produção a Cloudflare do Supabase escreve o IP real em cf-connecting-ip.
+      // Aqui quem faz esse papel é este servidor (o que o aparelho mandar nesse cabeçalho é descartado acima).
+      cab['cf-connecting-ip'] = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
       try {
         const r = await fetch(SUPABASE + url.pathname.slice(3) + url.search, { method: req.method, headers: cab, body: corpo });
         const saida = Object.fromEntries(
@@ -98,4 +107,10 @@ http
       res.end(e.message);
     }
   })
-  .listen(PORTA, () => console.log(`App antigo (TESTE, Supabase local) em http://localhost:${PORTA}`));
+  .listen(PORTA, async () => {
+    console.log(`App antigo (TESTE, Supabase local) em http://localhost:${PORTA}`);
+    // endereços para abrir no CELULAR conectado ao mesmo Wi-Fi deste PC
+    const { networkInterfaces } = await import('node:os');
+    for (const lista of Object.values(networkInterfaces()))
+      for (const n of lista || []) if (n.family === 'IPv4' && !n.internal) console.log(`  no celular (mesmo Wi-Fi): http://${n.address}:${PORTA}`);
+  });
