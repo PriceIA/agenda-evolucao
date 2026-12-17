@@ -11,6 +11,42 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Adicionado
+- **Barra de abas embaixo no celular, com vidro (2026-12-11, branch `feat/barra-abas-celular`,
+  em teste na prévia da Vercel, AINDA NÃO EM PRODUÇÃO).** Pedido do Felipe: navegação estilo
+  WhatsApp/Instagram no celular. Só ≤640px; o desktop não mudou (continua só o drawer).
+  - **Não é uma segunda navegação.** `renderTabbar()` lê o `NAV_GRUPOS` filtrado por perfil e mostra
+    os 4 primeiros na ordem do `BARRA_PRIORIDADE` (agenda, treinos, chamados, rodizio,
+    calendario; Planejamento só no "Mais" por decisão do Felipe em 2026-12-14). "Mais" abre o **mesmo drawer** com tudo. Página nova continua entrando só
+    no `NAV_GRUPOS`.
+  - No celular o chip ☰ some (quem abre o drawer é o "Mais"); o drawer para em cima da barra.
+    "Mais" fica aceso com o drawer aberto ou quando a página atual não tem aba própria.
+  - Bolinha de treinos pendentes na aba Treinos, mesma contagem do `.tb-treinos-badge`.
+  - **Vidro mais forte que o dos cartões (blur 20px, base `rgba(43,22,8,0.45)`)** — decisão
+    consciente, mesma lógica do modal: camada de cima, fixa, com rótulo pequeno sobre cartões
+    rolando. Sem `backdrop-filter`: base `0.86`. Mantém `--vidro-refl` + linha de luz no topo; o
+    contorno inset dos 4 lados saiu (numa barra colada na borda virava moldura).
+  - Área segura do iPhone: `viewport-fit=cover` + `env(safe-area-inset-*)` na barra. Espaço no fim
+    de cada página (`--tabbar-h`) para o último cartão não ficar atrás da barra; toast sobe junto.
+  - Trocar de aba volta a página ao topo.
+  - **Ajuste 2026-12-14 (testado no iPhone pelo Felipe):** a barra virou uma **pílula flutuante**
+    (vão de 12px dos lados e 10px + área segura embaixo, como a do WhatsApp) com vidro de verdade
+    (tinta 0,38 + blur 22px). O item ativo é uma **cápsula de vidro** (branco 22% + contorno) atrás de
+    ícone e nome, não mais branco sólido. Corrigido: (1) `#app` usava `height:100vh`, que no iOS passa
+    por baixo da barra do Safari (barra escondida) e no app instalado fica mais curto que a tela (vão
+    branco embaixo) — agora `position:fixed;inset:0`; (2) com `viewport-fit=cover` o conteúdo passava
+    por baixo do relógio no app instalado — `#screen-app` ganhou `padding-top:env(safe-area-inset-top)`;
+    (3) o menu "Mais" agora cobre a tela toda e a pílula fica por cima; (4) rótulos em 9px abaixo de
+    390px para "Planejamento" caber.
+  - **Ajuste 2026-12-17 (pedido do Pedro):** abas fixas **Agenda, Ponto, Rodízio, Treinos** (ordem
+    alfabética) + "Mais"; Chamados e Planejamento só no "Mais". Administração (não vê Treinos) fica
+    com Calendário no lugar. Corrigida a **faixa branca no fim da tela** no iPhone (app instalado): o
+    gradiente dependia de `min-height:calc(100vh - 56px)`, que no iPhone não chega ao fim da tela.
+    Agora a `.app-content` é coluna flex e a página ativa cresce até o fim; no celular o fundo de
+    segurança (.app-content) é escuro.
+  - **Faixa da hora/bateria (2026-12-17):** `theme-color` branco (Safari pinta a faixa de cima igual
+    ao cabeçalho, em vez de preto) e `apple-mobile-web-app-status-bar-style` trocado de
+    `black-translucent` para `default` (no app instalado, faixa branca com letra preta emendando no
+    cabeçalho). Manifest com `theme_color` branco. **Só vale depois de reinstalar o ícone.**
 - **Ponto eletrônico com selfie e Wi-Fi da academia (2026-12-15, branch `feat/ponto-eletronico`).**
   Item "Ponto" no menu para **todos os perfis** (bate o próprio ponto e vê os últimos 31 dias, com
   justificativa até 7 dias depois) e "Ponto — gestão" **só para gestor** (relatório de
