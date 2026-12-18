@@ -877,6 +877,65 @@ body.drawer-open .app-content{overflow:hidden}
 #page-chamados .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
 @media(max-width:640px){#page-chamados{margin:-16px -14px;padding:18px 14px 32px}.and-form{flex-direction:column}.and-form .chamado-acao{width:100%}}
 
+/* AULA CORTESIA — liquid glass (mesma base de Chamados; nenhum valor de vidro novo).
+   Lista de quem agendou pelo site de aula cortesia. Cartões em vidro; botões e campos
+   onde se digita ficam SÓLIDOS (regra do projeto). Status reusa os 3 estilos de sempre:
+   branco sólido = pede atenção, vidro contornado = neutro/encerrado, vermelho = alerta. */
+.ct-grid{display:flex;flex-direction:column;gap:8px}
+.ct-dia{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin:12px 2px 2px}
+.ct-card{border-radius:16px;padding:12px 16px;position:relative;overflow:hidden;animation:cardIn 0.32s ease both;cursor:pointer;transition:all 0.18s}
+.ct-card.sem-clique{cursor:default}
+.ct-topo{display:flex;align-items:center;gap:12px}
+.ct-hora{font-size:20px;font-weight:700;letter-spacing:-0.5px;min-width:58px}
+.ct-body{flex:1;min-width:0}
+.ct-nome{font-size:14px;font-weight:700;letter-spacing:-0.2px;word-break:break-word}
+.ct-meta{font-size:11.5px;margin-top:3px}
+.ct-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.ct-badge{font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:0.4px;text-transform:uppercase;white-space:nowrap}
+.ct-seta{font-size:18px;flex-shrink:0;transition:transform 0.2s}
+.ct-card.aberto-det .ct-seta{transform:rotate(90deg)}
+.ct-card.st-cancelado,.ct-card.st-faltou{opacity:0.6}
+.ct-det{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.14);cursor:default}
+.ct-linha{font-size:12.5px;line-height:1.5;margin-bottom:6px;word-break:break-word}
+.ct-linha b{font-size:10px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;display:block;margin-bottom:1px}
+.ct-acoes{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+.ct-acao{padding:7px 13px;border-radius:8px;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;border:none;transition:all 0.15s;text-decoration:none;display:inline-block}
+.ct-fecha{display:flex;gap:7px;margin-top:10px;align-items:center}
+.ct-fecha .finput{margin-bottom:0;flex:1;min-width:0}
+.ct-aviso{font-size:12px;line-height:1.45;margin:2px 2px 6px}
+.ct-res-linha{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0}
+#page-cortesia{margin:-22px -24px;padding:24px;min-height:calc(100vh - 56px);background:radial-gradient(420px 300px at 88% 0%,rgba(255,255,255,0.16),transparent 70%),radial-gradient(130% 100% at 18% 0%,#ffb066 0%,#ff7a1a 26%,#b8410a 52%,#2b1608 78%,#000 100%)}
+#page-cortesia .ct-kicker{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.75);margin-bottom:6px;text-shadow:0 1px 4px rgba(0,0,0,0.25)}
+#page-cortesia .sec-title{font-size:22px;font-weight:500;color:var(--white);text-shadow:0 1px 6px rgba(0,0,0,0.3)}
+#page-cortesia .ct-card{background:var(--vidro-refl),rgba(43,22,8,0.62);border:1px solid rgba(255,255,255,0.4);box-shadow:var(--vidro-borda),var(--vidro-sombra)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  /* repete o var(--vidro-refl) junto da cor de base, senão o reflexo some calado */
+  #page-cortesia .ct-card{-webkit-backdrop-filter:blur(3px) saturate(180%);backdrop-filter:blur(3px) saturate(180%);background:var(--vidro-refl),rgba(255,255,255,0.12)}
+}
+#page-cortesia .ct-dia,#page-cortesia .ct-aviso{color:rgba(255,255,255,0.75)}
+#page-cortesia .ct-hora,#page-cortesia .ct-nome,#page-cortesia .ct-res-linha{color:var(--white)}
+#page-cortesia .ct-meta,#page-cortesia .ct-seta,#page-cortesia .ct-linha{color:rgba(255,255,255,0.75)}
+#page-cortesia .ct-linha b{color:rgba(255,255,255,0.6)}
+#page-cortesia .ct-linha a{color:var(--white);font-weight:700}
+#page-cortesia .ct-badge.b-pede{background:var(--white);color:#8a3400}
+#page-cortesia .ct-badge.b-neutro{background:rgba(255,255,255,0.12);color:var(--white);border:1px solid rgba(255,255,255,0.4)}
+#page-cortesia .ct-badge.b-alerta{background:rgba(180,30,20,0.18);border:1.5px solid rgba(255,90,70,0.7);color:#ffb4ab}
+#page-cortesia .ct-acao{background:var(--white);color:#8a3400;box-shadow:0 2px 8px rgba(0,0,0,0.2)}
+#page-cortesia .ct-acao:hover:not(:disabled){background:#ffe9d6}
+#page-cortesia .ct-acao:disabled{opacity:0.6;cursor:not-allowed}
+#page-cortesia .ct-acao.acao-perigo{background:rgba(180,30,20,0.18);border:1.5px solid rgba(255,90,70,0.7);color:#ffb4ab;box-shadow:none}
+#page-cortesia .ct-acao.acao-neutra{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.4);color:var(--white);box-shadow:none}
+/* input SÓLIDO — onde se digita não leva vidro (mesma regra do Login/Config) */
+#page-cortesia .finput{background:rgba(255,255,255,0.92);color:#2b1608;border-color:transparent}
+#page-cortesia .finput:focus{border-color:var(--white)}
+#page-cortesia .finput::placeholder{color:rgba(60,30,10,0.5)}
+#page-cortesia .filter-chips .chip{background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.4);color:rgba(255,255,255,0.9)}
+#page-cortesia .filter-chips .chip:hover{border-color:rgba(255,255,255,0.7);color:var(--white)}
+#page-cortesia .filter-chips .chip.on{background:var(--white);border-color:var(--white);color:#8a3400}
+#page-cortesia .empty,#page-cortesia .loading-state{color:rgba(255,255,255,0.75)}
+#page-cortesia .spinner{border-color:rgba(255,255,255,0.3);border-top-color:var(--white)}
+@media(max-width:640px){#page-cortesia{margin:-16px -14px;padding:18px 14px 32px}.ct-fecha{flex-direction:column;align-items:stretch}}
+
 /* PONTO — liquid glass (mesma base de Treinos/Chamados; nenhum valor de vidro novo).
    Duas telas com a mesma pele (.pt-page): "Ponto" (todos batem) e "Ponto — gestão"
    (só gestor). Cores de status reusam os TRÊS estilos já existentes, com a mesma
@@ -1462,6 +1521,21 @@ body.drawer-open .app-content{overflow:hidden}
         <input class="finput" id="ajuda-busca" type="text" placeholder="Buscar por palavra-chave..." oninput="buscarAjuda(this.value)">
         <div class="filter-chips" id="ajuda-chips"></div>
         <div class="ajuda-grid" id="ajuda-container"></div>
+      </div>
+
+      <!-- AULA CORTESIA — quem agendou pelo site de aula cortesia. Recepção (e quem está na
+           cortesia_acesso) vê nome e WhatsApp e marca veio/faltou/fechou; gestor fora da lista
+           vê só o resumo por dia; professor vê a lista sem WhatsApp. Quem decide é o RLS. -->
+      <div class="page" id="page-cortesia">
+        <div class="sec-head">
+          <div><div class="ct-kicker">Quem vem experimentar</div><div class="sec-title">Aula cortesia</div></div>
+        </div>
+        <div class="filter-chips" id="ct-chips" style="display:none">
+          <div class="chip on" data-f="proximas" onclick="filtrarCortesia('proximas',this)">Hoje e próximas</div>
+          <div class="chip" data-f="hoje" onclick="filtrarCortesia('hoje',this)">Só hoje</div>
+          <div class="chip" data-f="passadas" onclick="filtrarCortesia('passadas',this)">Já passaram</div>
+        </div>
+        <div class="ct-grid" id="cortesia-container"></div>
       </div>
 
       <!-- PONTO — todos os perfis batem o próprio ponto. Selfie + Wi-Fi da academia;
@@ -2101,6 +2175,9 @@ const NAV_GRUPOS=[
     {pagina:'treinos',rotulo:'Treinos',icone:'🏋️',perfis:['gestor','recepcao','professor']},
     {pagina:'planejamento',rotulo:'Planejamento',icone:'🗂️',perfis:['gestor','recepcao','professor']},
     {pagina:'chamados',rotulo:'Chamados',icone:'🛠️',perfis:['gestor','recepcao','administracao']},
+    // Aula cortesia: gestor, recepção e professor. O RLS entrega a cada um uma coisa diferente
+    // (completo / resumo / lista sem WhatsApp); 'administracao' ficaria com tela vazia, então fica de fora.
+    {pagina:'cortesia',rotulo:'Aula cortesia',icone:'🎟️',perfis:['gestor','recepcao','professor']},
     // Sem `perfis`: os 4 perfis veem, `administracao` inclusive. Diferente de
     // Treinos/Planejamento, aqui o RLS entrega as mesmas linhas para todo mundo —
     // não há tela vazia a esconder.
@@ -2406,6 +2483,171 @@ async function logout(){
   clearLoginError();
   goPageDirect('agenda');
 }
+// ===== AULA CORTESIA (leads do site de agendamento) =====
+// `sbClient.from()` AUTENTICADO, nunca os helpers sbGet/sbPost: as tabelas só dão grant a
+// `authenticated`. O RLS decide o que cada um vê (ver docs/cortesia/); aqui só escolhemos a tela:
+//   cortesia_ve_leads() = true  -> leads_cortesia completo (recepção + lista cortesia_acesso)
+//   gestor sem acesso           -> cortesia_resumo_dia (sem nomes)
+//   professor                   -> leads_cortesia_professor (sem WhatsApp)
+// Toda escrita encadeia .select('id'): RLS que barra devolve 200 com ZERO linhas, não erro.
+const CT_MODALIDADE={musculacao:'Musculação',cross:'Cross Training',zumba:'Zumba',fitdance:'Fit Dance',muaythai:'Muay Thai',pilates:'Pilates',jiujitsu:'Jiu-Jitsu',oficina:'Oficina Terapêutica'};
+const CT_CAMPOS='id,nome,whatsapp,idade,objetivo,motivo,responsavel_nome,responsavel_whatsapp,modalidade,dia,hora,status_visita,resultado,plano,motivo_nao_fechou,created_at';
+let ctModo='',ctLeads=[],ctResumo=[],ctFiltro='proximas',ctAberto=null;
+const ctIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ctHoje=()=>ctIso(new Date());
+const ctMod=m=>CT_MODALIDADE[m]||m;
+const ctHora=h=>String(h||'').slice(0,5);
+function ctRotuloDia(d){
+  const h=ctHoje(),am=new Date();am.setDate(am.getDate()+1);
+  const txt=new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});
+  if(d===h)return'Hoje · '+txt;
+  if(d===ctIso(am))return'Amanhã · '+txt;
+  return txt;
+}
+async function loadCortesia(){
+  const c=document.getElementById('cortesia-container');
+  const chips=document.getElementById('ct-chips');
+  if(!sbClient){c.innerHTML='<div class="empty">O componente de login não carregou. Recarregue a página.</div>';return;}
+  c.innerHTML='<div class="loading-state"><div class="spinner"></div> Carregando...</div>';
+  chips.style.display='none';
+  const ini=new Date();ini.setDate(ini.getDate()-30);const desde=ctIso(ini);
+  const r=await sbClient.rpc('cortesia_ve_leads');
+  if(r.error){
+    console.error('Erro ao checar acesso à cortesia:',r.error);
+    c.innerHTML='<div class="empty">Não foi possível carregar a aula cortesia. Tente recarregar a página em alguns instantes.</div>';
+    showConnError();return;
+  }
+  let q;
+  if(r.data===true){ctModo='completo';q=sbClient.from('leads_cortesia').select(CT_CAMPOS).gte('dia',desde).order('dia').order('hora');}
+  else if(currentRole==='gestor'){ctModo='resumo';q=sbClient.from('cortesia_resumo_dia').select('dia,modalidade,agendados,vieram,faltaram,fecharam,nao_fecharam').gte('dia',desde).order('dia');}
+  else{ctModo='professor';q=sbClient.from('leads_cortesia_professor').select('id,nome,idade,objetivo,modalidade,dia,hora,status_visita').gte('dia',ctHoje()).order('dia').order('hora');}
+  const{data,error}=await q;
+  if(error){
+    console.error('Erro ao carregar cortesia:',error);
+    c.innerHTML='<div class="empty">Não foi possível carregar a aula cortesia. Tente recarregar a página em alguns instantes.</div>';
+    showConnError();return;
+  }
+  if(ctModo==='resumo'){ctResumo=data||[];ctLeads=[];}else{ctLeads=data||[];ctResumo=[];}
+  chips.style.display=ctModo==='completo'?'flex':'none';
+  renderCortesia();
+}
+function filtrarCortesia(f,el){
+  ctFiltro=f;
+  document.querySelectorAll('#ct-chips .chip').forEach(x=>x.classList.toggle('on',x===el));
+  renderCortesia();
+}
+function ctBadge(l){
+  if(l.status_visita==='cancelado')return'<span class="ct-badge b-alerta">Cancelado</span>';
+  if(l.status_visita==='faltou')return'<span class="ct-badge b-alerta">Faltou</span>';
+  if(l.status_visita==='veio'){
+    if(l.resultado==='fechou')return'<span class="ct-badge b-neutro">Veio · fechou</span>';
+    if(l.resultado==='nao_fechou')return'<span class="ct-badge b-neutro">Veio · não fechou</span>';
+    return'<span class="ct-badge b-pede">Veio · falta resultado</span>';
+  }
+  // agendado: se o dia já passou, pede para marcar se veio
+  return l.dia<ctHoje()?'<span class="ct-badge b-pede">Marcar se veio</span>':'<span class="ct-badge b-neutro">Agendado</span>';
+}
+function renderCortesia(){
+  const c=document.getElementById('cortesia-container');
+  if(ctModo==='resumo')return renderCortesiaResumo(c);
+  const hoje=ctHoje();
+  let lista=ctLeads;
+  if(ctModo==='completo'){
+    if(ctFiltro==='hoje')lista=lista.filter(l=>l.dia===hoje);
+    else if(ctFiltro==='passadas')lista=lista.filter(l=>l.dia<hoje).slice().reverse();
+    else lista=lista.filter(l=>l.dia>=hoje);
+  }
+  if(ctModo!=='completo'&&!lista.length){c.innerHTML='<div class="empty">Nenhuma aula cortesia marcada.</div>';return;}
+  if(!lista.length){
+    c.innerHTML='<div class="empty">'+(ctFiltro==='passadas'?'Nenhuma aula cortesia nos últimos 30 dias.':ctFiltro==='hoje'?'Ninguém marcado para hoje.':'Nenhuma aula cortesia marcada.')+'</div>';return;
+  }
+  const aviso=ctModo==='professor'?'<div class="ct-aviso">Lista de quem vem experimentar. O contato fica com a recepção.</div>':'';
+  let html=aviso,diaAtual='',i=0;
+  for(const l of lista){
+    if(l.dia!==diaAtual){diaAtual=l.dia;html+='<div class="ct-dia">'+esc(ctRotuloDia(l.dia))+'</div>';}
+    const completo=ctModo==='completo',aberto=completo&&ctAberto===l.id;
+    html+=`<div class="ct-card st-${esc(l.status_visita)}${aberto?' aberto-det':''}${completo?'':' sem-clique'}" style="animation-delay:${Math.min(i++,12)*35}ms"${completo?` onclick="toggleCortesia('${esc(l.id)}',event)"`:''}>
+      <div class="ct-topo">
+        <div class="ct-hora">${esc(ctHora(l.hora))}</div>
+        <div class="ct-body">
+          <div class="ct-nome">${esc(l.nome)}${l.idade?' · '+esc(l.idade)+' anos':''}</div>
+          <div class="ct-meta">${esc(ctMod(l.modalidade))}</div>
+          <div class="ct-badges">${ctBadge(l)}</div>
+        </div>
+        ${completo?'<div class="ct-seta">›</div>':''}
+      </div>
+      ${aberto?renderCortesiaDetalhe(l):''}
+    </div>`;
+  }
+  c.innerHTML=html;
+}
+function renderCortesiaDetalhe(l){
+  const id=esc(l.id);
+  const zap=n=>{const d=String(n||'').replace(/\D/g,'');return d?`<a href="https://wa.me/55${esc(d)}" target="_blank" rel="noopener">${esc(d)}</a>`:'—';};
+  let h='<div class="ct-det" onclick="event.stopPropagation()">';
+  h+=`<div class="ct-linha"><b>WhatsApp</b>${zap(l.whatsapp)}</div>`;
+  if(l.responsavel_nome)h+=`<div class="ct-linha"><b>Responsável (menor de idade)</b>${esc(l.responsavel_nome)} · ${zap(l.responsavel_whatsapp)}</div>`;
+  h+=`<div class="ct-linha"><b>Objetivo</b>${esc(l.objetivo)}</div><div class="ct-linha"><b>Por que agora</b>${esc(l.motivo)}</div>`;
+  if(l.status_visita==='veio'&&l.resultado==='fechou')h+=`<div class="ct-linha"><b>Plano fechado</b>${esc(l.plano||'—')}</div>`;
+  if(l.resultado==='nao_fechou')h+=`<div class="ct-linha"><b>Por que não fechou</b>${esc(l.motivo_nao_fechou||'—')}</div>`;
+  const bt=(rot,cls,campos)=>`<button class="ct-acao ${cls}" onclick="ctMarcar('${id}',${esc(JSON.stringify(campos))},this)">${rot}</button>`;
+  h+='<div class="ct-acoes">';
+  if(l.status_visita==='agendado'){
+    h+=bt('✅ Veio','',{status_visita:'veio',atendido_por:currentEquipeId||null});
+    h+=bt('Faltou','acao-neutra',{status_visita:'faltou'});
+    h+=bt('Cancelar','acao-perigo',{status_visita:'cancelado'});
+  }else{
+    h+=bt('↩️ Voltar para agendado','acao-neutra',{status_visita:'agendado',resultado:'em_aberto',plano:null,motivo_nao_fechou:null});
+  }
+  h+='</div>';
+  if(l.status_visita==='veio'&&l.resultado==='em_aberto'){
+    h+=`<div class="ct-fecha"><input class="finput" id="ct-plano-${id}" maxlength="60" placeholder="Qual plano fechou?"><button class="ct-acao" onclick="ctFechou('${id}',true,this)">Fechou</button></div>`;
+    h+=`<div class="ct-fecha"><input class="finput" id="ct-motivo-${id}" maxlength="300" placeholder="Por que não fechou?"><button class="ct-acao acao-neutra" onclick="ctFechou('${id}',false,this)">Não fechou</button></div>`;
+  }
+  return h+'</div>';
+}
+function toggleCortesia(id,ev){
+  if(ev&&ev.target.closest&&ev.target.closest('a,button,input'))return;
+  ctAberto=ctAberto===id?null:id;renderCortesia();
+}
+async function ctGravar(id,campos,btn){
+  if(btn)btn.disabled=true;
+  const{data,error}=await sbClient.from('leads_cortesia').update(campos).eq('id',id).select('id');
+  if(error||!data||!data.length){
+    console.error('Erro ao atualizar lead de cortesia:',error||'0 linhas (RLS)');
+    toast(error&&error.code==='23505'?'Já existe outro agendamento igual a este.':'Não foi possível salvar. Tente de novo.');
+    if(btn)btn.disabled=false;return false;
+  }
+  const l=ctLeads.find(x=>x.id===id);if(l)Object.assign(l,campos);
+  renderCortesia();return true;
+}
+async function ctMarcar(id,campos,btn){if(await ctGravar(id,campos,btn))toast('Salvo');}
+async function ctFechou(id,fechou,btn){
+  const el=document.getElementById((fechou?'ct-plano-':'ct-motivo-')+id);
+  const txt=el?el.value.trim():'';
+  if(txt.length<2){toast(fechou?'Escreva qual plano fechou.':'Escreva por que não fechou.');if(el)el.focus();return;}
+  const campos=fechou?{resultado:'fechou',plano:txt,motivo_nao_fechou:null}:{resultado:'nao_fechou',motivo_nao_fechou:txt,plano:null};
+  if(await ctGravar(id,campos,btn))toast('Resultado salvo');
+}
+function renderCortesiaResumo(c){
+  if(!ctResumo.length){c.innerHTML='<div class="empty">Nenhuma aula cortesia marcada ainda.</div>';return;}
+  const hoje=ctHoje(),porDia={};
+  for(const r of ctResumo)(porDia[r.dia]=porDia[r.dia]||[]).push(r);
+  const dias=Object.keys(porDia).sort();
+  let html='<div class="ct-aviso">Você vê só o resumo por dia, sem nomes nem WhatsApp. Quem atende vê a lista completa.</div>';
+  let i=0;
+  for(const d of dias){
+    const linhas=porDia[d];
+    html+='<div class="ct-dia">'+esc(ctRotuloDia(d))+'</div><div class="ct-card sem-clique" style="animation-delay:'+(Math.min(i++,12)*35)+'ms">';
+    for(const r of linhas){
+      const passou=d<hoje;
+      html+=`<div class="ct-res-linha"><span>${esc(ctMod(r.modalidade))}</span><span>${esc(r.agendados)} marcado${r.agendados==1?'':'s'}${passou?` · ${esc(r.vieram)} veio · ${esc(r.fecharam)} fechou`:''}</span></div>`;
+    }
+    html+='</div>';
+  }
+  c.innerHTML=html;
+}
+
 // ÚNICO caminho de troca de página do app (a barra de abas saiu na etapa 2).
 function goPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');
   document.querySelectorAll('.drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
@@ -2419,6 +2661,7 @@ function goPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.
   if(name==='relatorios')loadRelatorios();
   if(name==='planejamento')loadQuadros();
   if(name==='chamados')loadChamados();
+  if(name==='cortesia')loadCortesia();
   if(name==='ajuda')loadAjuda();
   if(name==='ponto')loadPonto();
   if(name==='ponto-gestao')loadPontoGestao();}

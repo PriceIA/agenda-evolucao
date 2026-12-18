@@ -823,6 +823,13 @@ base para salário) e cadastra escala/salário.
 - **Pendências:** limpeza automática das fotos antigas (~90 dias, exige Edge Function); teste com
   Supabase real e celular físico/iPhone; se virar ponto oficial, Portaria 671/2021.
 
+## Aula cortesia (2026-12-17)
+Site público de agendamento (Netlify, repositório fora deste) -> Edge Function `agendar-cortesia` ->
+`leads_cortesia`. Tela **Aula cortesia** (`#page-cortesia`, `NAV_GRUPOS`: gestor/recepção/professor) mostra
+os agendamentos; o modo da tela (completo / resumo / professor) vem do RLS via `cortesia_ve_leads()`.
+SQL, quem vê o quê e a limpeza de 90 dias: `docs/cortesia/LEIA-ME.md`. Tabela nova sem grant ao
+`service_role` não funciona na função (grant não vem de graça): lembrar de `03_grants_funcao.sql`.
+
 ## Pendências (backlog)
 - **⚠️ Aba Ajuda subiu sem teste em celular físico (09/09/2026).** Decisão do Felipe: validar em
   produção pelo PC. **O teste de desktop não cobre o risco desta tela** — `window.open` é sempre
